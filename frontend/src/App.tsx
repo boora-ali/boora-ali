@@ -13,6 +13,7 @@ const LoginPage = lazy(() => import("./routes/LoginPage"));
 const RegisterPage = lazy(() => import("./routes/RegisterPage"));
 const PrivacyPolicyPage = lazy(() => import("./routes/PrivacyPolicyPage"));
 const TermsOfUsePage = lazy(() => import("./routes/TermsOfUsePage"));
+const DiscoveryPage = lazy(() => import("./routes/DiscoveryPage"));
 const PlacesPage = lazy(() => import("./routes/PlacesPage"));
 const NewPlacePage = lazy(() => import("./routes/NewPlacePage"));
 const EditPlacePage = lazy(() => import("./routes/EditPlacePage"));
@@ -65,6 +66,16 @@ export default function App() {
               <Route path="/share/collections/:token" element={<CollectionSharePage />} />
               <Route path="/politica-de-privacidade" element={<PrivacyPolicyPage />} />
               <Route path="/termos-de-uso" element={<TermsOfUsePage />} />
+              <Route
+                path="/descobrir"
+                element={
+                  <ProtectedRoute>
+                    <ProtectedLayout>
+                      <DiscoveryPage />
+                    </ProtectedLayout>
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/places"
                 element={

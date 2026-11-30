@@ -25,6 +25,8 @@ export interface Place {
   updated_at: string;
   deleted_at?: string | null;
   avg_rating?: number | null;
+  external_source?: string | null;
+  external_id?: string | null;
 }
 
 export interface PlacePin {

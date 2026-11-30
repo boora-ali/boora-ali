@@ -55,6 +55,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>{t("privacy.lgpd.operators.r2.label")}:</strong> {t("privacy.lgpd.operators.r2.detail")}</li>
               <li><strong>{t("privacy.lgpd.operators.resend.label")}:</strong> {t("privacy.lgpd.operators.resend.detail")}</li>
               <li><strong>{t("privacy.lgpd.operators.google.label")}:</strong> {t("privacy.lgpd.operators.google.detail")}</li>
+              <li><strong>{t("privacy.lgpd.operators.geoapify.label")}:</strong> {t("privacy.lgpd.operators.geoapify.detail")}</li>
             </ul>
           </section>
 

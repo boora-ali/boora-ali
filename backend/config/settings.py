@@ -54,6 +54,16 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_ALWAYS_EAGER = os.getenv("CELERY_TASK_ALWAYS_EAGER", "False") == "True"
 HISTORY_RETENTION_DAYS = int(os.getenv("HISTORY_RETENTION_DAYS", "90"))
 TRASH_RETENTION_DAYS = int(os.getenv("TRASH_RETENTION_DAYS", "30"))
+GEOAPIFY_API_KEY = os.getenv("GEOAPIFY_API_KEY", "")
+DISCOVERY_ENABLED = os.getenv("DISCOVERY_ENABLED", "False") == "True"
+DISCOVERY_DAILY_CREDIT_BUDGET = int(os.getenv("DISCOVERY_DAILY_CREDIT_BUDGET", "2500"))
+DISCOVERY_SCORE_WEIGHTS = {
+    "taste": 0.35,
+    "rating": 0.25,
+    "distance": 0.20,
+    "price": 0.10,
+    "social": 0.10,
+}
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-secret")
 DEBUG = os.getenv("DJANGO_DEBUG", "False") == "True"
@@ -155,6 +165,7 @@ INSTALLED_APPS = [
     "accounts",
     "places",
     "notifications",
+    "discovery",
 ]
 
 UNFOLD = {
@@ -561,6 +572,8 @@ REST_FRAMEWORK = {
         "feedback": "5/minute",
         "share_media": "60/minute",
         "share_create": "20/minute",
+        "discovery": "60/day",
+        "discovery_search": "120/day",
     },
 }
 
@@ -599,9 +612,15 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10 MB (spool em memória)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "discovery_privacy": {
+            "()": "discovery.privacy.DiscoveryPrivacyLogFilter",
+        },
+    },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
+            "filters": ["discovery_privacy"],
         },
     },
     "loggers": {
@@ -629,6 +648,11 @@ LOGGING = {
             "propagate": False,
         },
         "core": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "discovery": {
             "handlers": ["console"],
             "level": "INFO",
             "propagate": False,

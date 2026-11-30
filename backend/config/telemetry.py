@@ -16,6 +16,9 @@ def setup_telemetry() -> None:
         {SERVICE_NAME: os.getenv("OTEL_SERVICE_NAME", "bora-ali")}
     )
     provider = TracerProvider(resource=resource)
+    from discovery.privacy import DiscoveryPrivacySpanProcessor
+
+    provider.add_span_processor(DiscoveryPrivacySpanProcessor())
 
     otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
     if otlp_endpoint:

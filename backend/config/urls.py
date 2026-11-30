@@ -19,6 +19,7 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
     path("api/feedback/", FeedbackSubmitView.as_view(), name="feedback"),
     path("api/", include("places.urls")),
+    path("api/discovery/", include("discovery.urls")),
     path("api/notifications/", include("notifications.urls")),
     path("api/media/<path:path>", serve_user_media, name="serve-user-media"),
 ]

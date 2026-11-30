@@ -139,16 +139,41 @@ class Place(BaseModel):
     categories = models.ManyToManyField(
         "Category", through="PlaceCategory", through_fields=("place", "category")
     )
+    external_source = models.CharField(
+        max_length=32,
+        null=True,
+        blank=True,
+        verbose_name="external source",
+        db_column="external_source",
+    )
+    external_id = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name="external id",
+        db_column="external_id",
+    )
 
     class Meta:
         db_table = "places_place"
         ordering = ("-created_at",)
         verbose_name = "place"
         verbose_name_plural = "places"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "external_source", "external_id"],
+                condition=models.Q(external_id__isnull=False),
+                name="place_user_external_unique",
+            ),
+        ]
         indexes = [
             models.Index(fields=["user", "status"], name="place_user_status_idx"),
             models.Index(
                 fields=["user", "deleted_at"], name="place_user_deleted_at_idx"
+            ),
+            models.Index(
+                fields=["external_source", "external_id"],
+                name="place_external_source_id_idx",
             ),
             GinIndex(
                 fields=["name"], name="place_name_trgm_idx", opclasses=["gin_trgm_ops"]

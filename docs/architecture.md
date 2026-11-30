@@ -171,3 +171,18 @@ docker compose --profile security run --rm zap-api-scan
 - O backend alterna o storage pela configuração:
   - `USE_VERSITYGW=True` para dev local
   - `USE_VERSITYGW=False` + endpoint HTTPS S3 para R2 em produção
+
+## Discovery (`/api/discovery/`)
+
+Endpoints autenticados (`IsAuthenticated`) que consultam lugares próximos via adaptador `PlaceSource` (Geoapify Places, plano gratuito) com cache compartilhado por célula geohash-6 no Valkey (TTL 6h), orçamento diário (`DISCOVERY_DAILY_CREDIT_BUDGET`) e throttle por usuário (`discovery: 60/day`, `discovery_search: 120/day`). Coordenadas são arredondadas para 3 casas decimais (~100 m) antes de sair do backend e nunca são persistidas ou registradas em logs/traces.
+
+- `GET /api/discovery/config/`
+  - Retorna `{ "enabled": bool, "friends_supported": bool }`.
+- `GET /api/discovery/?lat=-3.119&lng=-60.021[&bbox=south,west,north,east][&labels=open_now,vegan]`
+  - Retorna `{ "status": "ok" | "resting" | "unavailable", "friends_supported": bool, "places": [...], "bundles": [{ "key", "title", "params", "place_ids" }] }`.
+- `GET /api/discovery/search/?q=churrasco&bbox=-3.15,-60.05,-3.10,-60.00[&labels=open_now]`
+  - Retorna `{ "diary": [...], "around": [...], "external_status": "ok" | "skipped" | "resting" | "unavailable", "friends_supported": bool }`.
+  - Termos com menos de 3 caracteres consultam apenas o diário (`external_status: "skipped"`).
+- `POST /api/discovery/save/`
+  - Body: `{ "external_source": "geoapify", "external_id": "<place_id>" }`.
+  - Resolve os detalhes server-side (cache/provedor) e cria (`201`) ou retorna (`200`) o `Place` privado do usuário com `status: "want_to_visit"`.

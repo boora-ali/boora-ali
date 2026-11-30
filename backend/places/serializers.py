@@ -226,10 +226,18 @@ class PlaceListSerializer(FlexFieldsModelSerializer):
             "status",
             "avg_rating",
             "cover_photo",
+            "external_source",
+            "external_id",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("public_id", "created_at", "updated_at")
+        read_only_fields = (
+            "public_id",
+            "external_source",
+            "external_id",
+            "created_at",
+            "updated_at",
+        )
         expandable_fields = {
             "visits": (
                 "places.serializers.VisitSummarySerializer",
@@ -295,6 +303,8 @@ class PlaceDetailSerializer(FlexFieldsModelSerializer):
             "consumables_count",
             "average_consumable_rating",
             "total_consumed_amount",
+            "external_source",
+            "external_id",
             "created_at",
             "updated_at",
         )
@@ -305,6 +315,8 @@ class PlaceDetailSerializer(FlexFieldsModelSerializer):
             "consumables_count",
             "average_consumable_rating",
             "total_consumed_amount",
+            "external_source",
+            "external_id",
             "created_at",
             "updated_at",
         )
@@ -345,8 +357,15 @@ class PlaceWriteSerializer(MediaWriteSerializerMixin, FlexFieldsModelSerializer)
             "status",
             "notes",
             "cover_photo",
+            "external_source",
+            "external_id",
         )
-        read_only_fields = ("public_id", "coords_status")
+        read_only_fields = (
+            "public_id",
+            "coords_status",
+            "external_source",
+            "external_id",
+        )
 
     def validate_category_ids(self, value):
         if not value:
