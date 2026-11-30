@@ -1,0 +1,60 @@
+"""Embed a search query via the internal `embedder` service. Never raises."""
+
+from __future__ import annotations
+
+import json
+import logging
+import urllib.request
+
+from django.conf import settings
+from django.core.cache import cache
+
+from discovery.category_map import normalize_text
+from discovery.embedding.model import DIM, text_hash
+
+logger = logging.getLogger(__name__)
+QUERY_VECTOR_TTL_SECONDS = 7 * 24 * 60 * 60
+
+
+def _cache_key(norm: str) -> str:
+    return f"disc:qvec:v1:{text_hash(norm)}"
+
+
+def embed_query(text: str) -> list[float] | None:
+    """Vector for a search query, or None (feature off, embedder down/slow)."""
+    url = getattr(settings, "EMBEDDER_URL", "")
+    if not getattr(settings, "DISCOVERY_SEMANTIC_ENABLED", False) or not url:
+        return None
+    norm = normalize_text(text)
+    if not norm:
+        return None
+
+    key = _cache_key(norm)
+    try:
+        cached = cache.get(key)
+    except Exception:  # noqa: BLE001
+        cached = None
+    if cached:
+        return cached
+
+    req = urllib.request.Request(
+        f"{url.rstrip('/')}/embed",
+        data=json.dumps({"text": norm}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        timeout = float(getattr(settings, "EMBEDDER_TIMEOUT_SECONDS", 0.15))
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+            vector = json.loads(resp.read())["vector"]
+    except Exception:  # noqa: BLE001 — timeout, refused, bad payload: search goes on
+        logger.info("embedder unavailable; semantic tier skipped")
+        return None
+    if not isinstance(vector, list) or len(vector) != DIM:
+        return None
+
+    try:
+        cache.set(key, vector, timeout=QUERY_VECTOR_TTL_SECONDS)
+    except Exception:  # noqa: BLE001
+        pass
+    return vector

@@ -51,13 +51,36 @@ services:
       REDIS_URL: redis://valkey:6379/0
       CELERY_BROKER_URL: redis://valkey:6379/1
       CELERY_RESULT_BACKEND: redis://valkey:6379/2
+      EMBEDDER_URL: http://embedder:8090
     depends_on:
+      embedder:
+        condition: service_started
       postgres:
         condition: service_healthy
       valkey:
         condition: service_healthy
     volumes:
       - staticfiles:/app/staticfiles
+
+  # Semantic search: embeds query text with the local model (internal only).
+  embedder:
+    image: ghcr.io/boora-ali/backend:${IMAGE_TAG:-dev-latest}
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1024M
+    entrypoint: ["gosu", "app", "python", "-m", "discovery.embedding.server"]
+    environment:
+      EMBEDDER_THREADS: "1"
+      EMBEDDER_PORT: "8090"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   celery-worker:
     image: ghcr.io/boora-ali/backend:${IMAGE_TAG:-dev-latest}
