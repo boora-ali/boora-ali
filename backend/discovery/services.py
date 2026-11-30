@@ -3,6 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from django.conf import settings
 from django.db import IntegrityError
 from django.db.models import Q
 
@@ -23,6 +24,7 @@ from discovery.category_map import (
     resolve_search_term,
 )
 from discovery.dedupe import find_already_in_diary, merge_cross_source
+from discovery.embedding.client import embed_query
 from discovery.opening_hours import is_open_now
 from discovery.ranking import (
     ScoringContext,
@@ -67,6 +69,22 @@ def _bbox_area_km2(bbox: BBox) -> float:
 
 def _needs_fallback(local_count: int, area_km2: float) -> bool:
     return local_count < FALLBACK_MIN_RESULTS and area_km2 >= FALLBACK_MIN_AREA_KM2
+
+
+def _semantic_hits(bbox: BBox, term: str, resolution) -> list[Candidate]:
+    if resolution.kind == "diet" or not getattr(
+        settings, "DISCOVERY_SEMANTIC_ENABLED", False
+    ):
+        return []
+    vector = embed_query(term)
+    if not vector:
+        return []
+    return get_local_source().semantic_search(
+        bbox,
+        vector,
+        limit=settings.DISCOVERY_SEMANTIC_LIMIT,
+        min_similarity=settings.DISCOVERY_SEMANTIC_MIN_SIMILARITY,
+    )
 
 
 def _search_local(bbox: BBox, term: str, resolution) -> list[Candidate]:
@@ -356,7 +374,10 @@ def search_places(
             text=term,
         )
 
-    if fetch.status != "ok":
+    # Tier 2: semantic look-alikes in the same area (never for diet queries).
+    semantic = _semantic_hits(coarse_bbox, term, resolution)
+
+    if fetch.status != "ok" and not semantic:
         return {
             "diary_places": diary_matches,
             "around": [],
@@ -364,34 +385,47 @@ def search_places(
             "friends_supported": has_follow_support(),
         }
 
-    in_bounds = [c for c in fetch.candidates if coarse_bbox.contains(c.lat, c.lng)]
+    tier1 = (
+        [c for c in fetch.candidates if coarse_bbox.contains(c.lat, c.lng)]
+        if fetch.status == "ok"
+        else []
+    )
+    tier2 = [
+        c
+        for c in merge_cross_source(tier1, semantic)[len(tier1) :]
+        if coarse_bbox.contains(c.lat, c.lng)
+    ]
+
     center_lat = round((coarse_bbox.south + coarse_bbox.north) / 2.0, 3)
     center_lng = round((coarse_bbox.west + coarse_bbox.east) / 2.0, 3)
     radius_m = max(
         500.0,
         haversine_m(center_lat, center_lng, coarse_bbox.north, coarse_bbox.east),
     )
-
     profile = get_taste_profile(user.id)
-    scored = score_candidates(
-        user_id=user.id,
-        candidates=in_bounds,
-        origin_lat=center_lat,
-        origin_lng=center_lng,
-        radius_m=radius_m,
-        now=now,
-    )
 
-    if resolution.kind == "diet":
-        if resolution.diet == "vegan":
-            scored = [sc for sc in scored if sc.candidate.diet.get("vegan")]
-        else:
-            scored = [sc for sc in scored if is_vegan_or_vegetarian(sc.candidate)]
+    def rank(candidates: list[Candidate]) -> list[ScoredCandidate]:
+        scored = score_candidates(
+            user_id=user.id,
+            candidates=candidates,
+            origin_lat=center_lat,
+            origin_lng=center_lng,
+            radius_m=radius_m,
+            now=now,
+        )
+        if resolution.kind == "diet":
+            if resolution.diet == "vegan":
+                scored = [sc for sc in scored if sc.candidate.diet.get("vegan")]
+            else:
+                scored = [sc for sc in scored if is_vegan_or_vegetarian(sc.candidate)]
+        return apply_label_filters(scored, labels or [], profile, now=now)
 
-    filtered = apply_label_filters(scored, labels or [], profile, now=now)
+    # Each tier ranked on its own: a nearby look-alike never jumps ahead of a
+    # real dictionary/name match ("sorvete", "pizza").
+    ranked = rank(tier1) + (rank(tier2) if tier2 else [])
     return {
         "diary_places": diary_matches,
-        "around": [serialize_scored_candidate(sc) for sc in filtered],
+        "around": [serialize_scored_candidate(sc) for sc in ranked],
         "external_status": "ok",
         "friends_supported": has_follow_support(),
     }
