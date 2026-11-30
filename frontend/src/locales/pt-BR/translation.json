@@ -88,7 +88,8 @@
       "closePlace": "Fechar lugar selecionado",
       "zoomIn": "Aproximar mapa",
       "zoomOut": "Afastar mapa",
-      "empty": "Nenhum lugar com localização cadastrada."
+      "empty": "Nenhum lugar com localização cadastrada.",
+      "webglUnavailable": "Mapa indisponível neste dispositivo (WebGL2 não suportado)."
     },
     "empty": {
       "title": "Nenhum lugar ainda",

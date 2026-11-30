@@ -29,7 +29,7 @@ export function PlacesMap({ places }: { places: PlacePin[] | Place[] }) {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const loadedRef = useRef(false);
-  const [mapError] = useState(false);
+  const [mapError, setMapError] = useState(false);
 
   const mappedPlaces = places.flatMap((place) => {
     const lat = place.latitude ? parseFloat(place.latitude) : NaN;
@@ -89,18 +89,29 @@ export function PlacesMap({ places }: { places: PlacePin[] | Place[] }) {
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: MAP_STYLE,
-      center: DEFAULT_CENTER,
-      zoom: 12,
-      attributionControl: false,
-      transformRequest: (url) => ({
-        url: url.startsWith(TILES_ORIGIN)
-          ? `${window.location.origin}/_tiles${url.slice(TILES_ORIGIN.length)}`
-          : url,
-      }),
-    });
+    let cancelled = false;
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: MAP_STYLE,
+        center: DEFAULT_CENTER,
+        zoom: 12,
+        attributionControl: false,
+        transformRequest: (url) => ({
+          url: url.startsWith(TILES_ORIGIN)
+            ? `${window.location.origin}/_tiles${url.slice(TILES_ORIGIN.length)}`
+            : url,
+        }),
+      });
+    } catch {
+      queueMicrotask(() => {
+        if (!cancelled) setMapError(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
 
     map.addControl(
       new maplibregl.AttributionControl({ compact: true }),
@@ -115,6 +126,7 @@ export function PlacesMap({ places }: { places: PlacePin[] | Place[] }) {
     mapRef.current = map;
 
     return () => {
+      cancelled = true;
       loadedRef.current = false;
       map.remove();
       mapRef.current = null;
@@ -155,8 +167,8 @@ export function PlacesMap({ places }: { places: PlacePin[] | Place[] }) {
 
       <div className="relative h-80 w-full sm:h-96">
         {mapError ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted">
-            {t("places.map.webglUnavailable", "Mapa indisponível neste dispositivo")}
+          <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted">
+            {t("places.map.webglUnavailable")}
           </div>
         ) : (
           <div ref={containerRef} className="h-full w-full" />

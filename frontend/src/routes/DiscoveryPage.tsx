@@ -82,7 +82,7 @@ export default function DiscoveryPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-4 space-y-5">
+    <main className="mx-auto w-full max-w-5xl px-4 pb-8 pt-4 space-y-5 md:pb-12">
       <Helmet>
         <title>{t("discovery.title")} — Boora Ali</title>
       </Helmet>

@@ -68,6 +68,7 @@ export function DiscoveryMap({
   const onBoundsReadyRef = useRef(onBoundsReady);
 
   const [areaMoved, setAreaMoved] = useState(false);
+  const [mapError, setMapError] = useState(false);
 
   useEffect(() => {
     placesRef.current = places;
@@ -84,18 +85,29 @@ export function DiscoveryMap({
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: MAP_STYLE,
-      center: [center.lng, center.lat],
-      zoom: 14,
-      attributionControl: false,
-      transformRequest: (url) => ({
-        url: url.startsWith(TILES_ORIGIN)
-          ? `${window.location.origin}/_tiles${url.slice(TILES_ORIGIN.length)}`
-          : url,
-      }),
-    });
+    let cancelled = false;
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: MAP_STYLE,
+        center: [center.lng, center.lat],
+        zoom: 14,
+        attributionControl: false,
+        transformRequest: (url) => ({
+          url: url.startsWith(TILES_ORIGIN)
+            ? `${window.location.origin}/_tiles${url.slice(TILES_ORIGIN.length)}`
+            : url,
+        }),
+      });
+    } catch {
+      queueMicrotask(() => {
+        if (!cancelled) setMapError(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
 
     map.addControl(
       new maplibregl.AttributionControl({
@@ -181,6 +193,7 @@ export function DiscoveryMap({
     mapRef.current = map;
 
     return () => {
+      cancelled = true;
       loadedRef.current = false;
       map.remove();
       mapRef.current = null;
@@ -228,13 +241,22 @@ export function DiscoveryMap({
 
   return (
     <div className="relative border-[3px] border-foreground bg-surface shadow-[6px_6px_0_var(--color-shadow)]">
-      <div
-        ref={containerRef}
-        className="h-[340px] w-full sm:h-[420px]"
-        data-testid="discovery-map"
-      />
+      {mapError ? (
+        <div
+          className="flex h-[200px] w-full items-center justify-center px-4 text-center text-sm text-muted sm:h-[240px]"
+          data-testid="discovery-map-fallback"
+        >
+          {t("places.map.webglUnavailable")}
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          className="h-[340px] w-full sm:h-[420px]"
+          data-testid="discovery-map"
+        />
+      )}
 
-      {areaMoved && (
+      {!mapError && areaMoved && (
         <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center">
           <Button
             type="button"
