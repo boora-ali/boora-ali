@@ -1,4 +1,5 @@
-const CACHE_NAME = "bora-ali-pwa-v1";
+// Bump on any caching-behaviour change: activate() deletes every other cache.
+const CACHE_NAME = "bora-ali-pwa-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -44,13 +45,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Cache-first only for content-hashed build output and the app shell.
+  // Everything else (tiles proxy, R2 proxy, sitemap, ...) goes straight to network.
+  const isHashedAsset = url.pathname.startsWith("/assets/");
+  const isShell = APP_SHELL.includes(url.pathname);
+  if (!isHashedAsset && !isShell) return;
+
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
 
       return fetch(request)
         .then((response) => {
-          if (response.ok) {
+          // Never persist a script served with a wrong MIME type (e.g. .mjs as
+          // application/octet-stream) — it would be replayed forever.
+          const type = response.headers.get("Content-Type") ?? "";
+          const badScript =
+            /\.(m?js)$/.test(url.pathname) && !type.includes("javascript");
+          if (response.ok && !badScript) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
