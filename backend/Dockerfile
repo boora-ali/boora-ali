@@ -27,11 +27,15 @@ COPY --from=builder /install /usr/local
 WORKDIR /app
 COPY . .
 
+# Bake the semantic-search model weights into the image (no runtime download).
+ENV FASTEMBED_CACHE_PATH=/opt/fastembed
+RUN python -c "from discovery.embedding.model import _load_model; _load_model()"
+
 RUN groupadd -r app && useradd -r -m -d /home/app -g app app && \
     chmod +x /app/entrypoint.sh && \
     mkdir -p /app/staticfiles && \
     mkdir -p /home/app && \
-    chown -R app:app /home/app && \
+    chown -R app:app /home/app /opt/fastembed && \
     chmod -R 777 /app/staticfiles
 
 EXPOSE 8000
