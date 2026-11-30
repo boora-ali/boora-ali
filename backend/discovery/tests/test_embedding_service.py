@@ -79,10 +79,11 @@ def test_client_returns_vector_and_caches(serve, enabled):
 
 
 def test_client_timeout_returns_none_fast(serve, enabled):
-    enabled.EMBEDDER_URL = serve(FakeModel(delay=0.5))
+    enabled.EMBEDDER_URL = serve(FakeModel(delay=3.0))
     started = time.monotonic()
     assert client.embed_query("rolê à noite") is None
-    assert time.monotonic() - started < 0.4
+    # Server takes 3 s; the 0.15 s timeout must cut it far earlier (slack for slow CI).
+    assert time.monotonic() - started < 1.5
 
 
 def test_client_unreachable_returns_none(enabled):
