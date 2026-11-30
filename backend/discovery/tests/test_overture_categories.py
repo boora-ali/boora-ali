@@ -31,7 +31,7 @@ from discovery.overture.categories import (
         ("history_museum", "museum", "entertainment.museum"),
         ("park", "park", "leisure.park"),
         ("public_plaza", "public_plaza", "leisure.park"),
-        ("historic_site", "historic_site", "heritage"),
+        ("monument", "monument", "tourism.sights"),
         ("beach", "beach", "beach"),
         ("shopping_mall", "shopping_mall", "commercial.shopping_mall"),
         ("library", "library", "education.library"),
@@ -89,3 +89,10 @@ def test_specific_override_does_not_inherit_generic_fast_food(overture_category)
     # A sorveteria/padaria must not show up when searching "lanchonete".
     cats = to_geoapify_categories(overture_category, "casual_eatery")
     assert "catering.fast_food" not in cats
+
+
+def test_historic_site_excluded_mostly_condos_in_real_data():
+    # Release 2026-11-18.0, Manaus: even at confidence >= 0.9 'historic_site' is
+    # dominated by condominiums/residences (Meta labels), so it is not discovery.
+    assert "historic_site" not in OVERTURE_ALLOWLIST
+    assert to_geoapify_categories("historic_site", "historic_site") == ()

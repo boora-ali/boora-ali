@@ -37,7 +37,6 @@ _CULTURE = {
     "comedy_club": ("entertainment",),
     "science_attraction": ("entertainment.planetarium",),
     "library": ("education.library",),
-    "historic_site": ("heritage", "tourism.sights"),
     "monument": ("tourism.sights.memorial", "tourism.sights"),
     "religious_landmark": ("tourism.sights.place_of_worship", "tourism.sights"),
     "street_art": ("tourism.attraction.artwork", "tourism.attraction"),
