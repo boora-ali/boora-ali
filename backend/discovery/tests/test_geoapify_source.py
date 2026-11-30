@@ -89,7 +89,7 @@ def test_geoapify_search_name_rounds_bbox():
 
     assert len(results) == 1
     params = dict(captured_requests[0].url.params)
-    assert params["filter"] == "rect:-60.057,-3.151,-60.001,-3.101"
+    assert params["filter"] == "rect:-60.057,-3.152,-60.001,-3.101"
     assert params["name"] == "Rio Negro"
     assert params["conditions"] == "vegan"
 

@@ -611,20 +611,8 @@
       "meat": "Meat",
       "most_saved": "Most saved in Boora Ali"
     },
-    "labels": {
-      "open_now": "Open now",
-      "vegan": "Vegan / Vegetarian",
-      "your_kind": "Your kind of place",
-      "friends": "Friends have been here",
-      "cuisine_meat": "Meat & BBQ",
-      "cuisine_pizza": "Pizza",
-      "cuisine_burger": "Burgers",
-      "cuisine_japanese": "Japanese",
-      "cuisine_cafe": "Coffee",
-      "cuisine_bar": "Bars"
-    },
     "search": {
-      "placeholder": "Search your diary or nearby (e.g. pizza, churrasco, vegan...)",
+      "placeholder": "Search your diary or nearby (e.g. theatre, park, museum, pizza...)",
       "clear": "Clear search",
       "inYourDiary": "In your diary",
       "aroundYou": "Around you",

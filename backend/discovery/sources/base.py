@@ -1,3 +1,4 @@
+import math
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -19,11 +20,20 @@ class BBox:
     east: float
 
     def rounded(self, decimals: int = 3) -> "BBox":
+        """Snap to a coarse grid, rounding *outward* so the viewport is never
+        shrunk (nearest-rounding can collapse a small high-zoom bbox to zero
+        area and drop everything on screen)."""
+        factor = 10**decimals
+
+        def snap(value: float, fn) -> float:
+            # Pre-round to absorb float noise (e.g. -3.131 * 1000 = -3131.0000001).
+            return fn(round(value * factor, 6)) / factor
+
         return BBox(
-            south=round(self.south, decimals),
-            west=round(self.west, decimals),
-            north=round(self.north, decimals),
-            east=round(self.east, decimals),
+            south=snap(self.south, math.floor),
+            west=snap(self.west, math.floor),
+            north=snap(self.north, math.ceil),
+            east=snap(self.east, math.ceil),
         )
 
     def contains(self, lat: float, lng: float) -> bool:

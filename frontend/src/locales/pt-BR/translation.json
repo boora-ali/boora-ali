@@ -612,20 +612,8 @@
       "meat": "Carnes",
       "most_saved": "Mais salvos no Boora Ali"
     },
-    "labels": {
-      "open_now": "Aberto agora",
-      "vegan": "Vegano / Vegetariano",
-      "your_kind": "A sua cara",
-      "friends": "Amigos já foram",
-      "cuisine_meat": "Carnes e Churrasco",
-      "cuisine_pizza": "Pizza",
-      "cuisine_burger": "Hambúrguer",
-      "cuisine_japanese": "Japonesa",
-      "cuisine_cafe": "Café",
-      "cuisine_bar": "Bares"
-    },
     "search": {
-      "placeholder": "Buscar no diário ou perto de você (ex: pizza, churrasco, vegano...)",
+      "placeholder": "Buscar no diário ou perto de você (ex: teatro, praça, museu, pizza...)",
       "clear": "Limpar busca",
       "inYourDiary": "No seu diário",
       "aroundYou": "Perto de você",

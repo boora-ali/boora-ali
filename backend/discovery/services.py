@@ -9,12 +9,14 @@ from core.exceptions import NoRecordFoundException
 from discovery.bundles import ScoredCandidate, apply_label_filters, build_bundles
 from discovery.cache import (
     BudgetExhaustedError,
+    FetchResult,
     consume_budget,
     fetch_nearby_cached,
     fetch_search_cached,
     get_cached_candidate,
 )
 from discovery.category_map import (
+    DISCOVERY_CATEGORY_GROUPS,
     is_vegan_or_vegetarian,
     map_candidate_to_boora_categories,
     resolve_search_term,
@@ -39,6 +41,29 @@ DEFAULT_DISCOVERY_RADIUS_M = 2000
 
 def get_place_source() -> PlaceSource:
     return GeoapifySource()
+
+
+def merge_fetches(fetches: list[FetchResult]) -> FetchResult:
+    """Union several provider fetches, deduped by external id.
+
+    Succeeds if at least one fetch succeeded; otherwise returns the first failure.
+    """
+    ok = [f for f in fetches if f.status == "ok"]
+    if not ok:
+        return fetches[0]
+    seen: set[tuple[str, str]] = set()
+    merged: list[Candidate] = []
+    for fetch in ok:
+        for cand in fetch.candidates:
+            key = (cand.external_source, cand.external_id)
+            if key not in seen:
+                seen.add(key)
+                merged.append(cand)
+    return FetchResult(
+        status="ok",
+        candidates=merged,
+        from_cache=all(f.from_cache for f in ok),
+    )
 
 
 def serialize_scored_candidate(sc: ScoredCandidate) -> dict[str, Any]:
@@ -143,7 +168,12 @@ def discover_places(
             500.0,
             haversine_m(center_lat, center_lng, coarse_bbox.north, coarse_bbox.east),
         )
-        fetch = fetch_search_cached(src, coarse_bbox, text="")
+        fetch = merge_fetches(
+            [
+                fetch_search_cached(src, coarse_bbox, text="", categories=group)
+                for group in DISCOVERY_CATEGORY_GROUPS
+            ]
+        )
         raw_candidates = [
             c for c in fetch.candidates if coarse_bbox.contains(c.lat, c.lng)
         ]
@@ -152,11 +182,17 @@ def discover_places(
         center_lat = round(float(lat), 3)
         center_lng = round(float(lng), 3)
         radius_m = float(DEFAULT_DISCOVERY_RADIUS_M)
-        fetch = fetch_nearby_cached(
-            src,
-            lat=center_lat,
-            lng=center_lng,
-            radius_m=DEFAULT_DISCOVERY_RADIUS_M,
+        fetch = merge_fetches(
+            [
+                fetch_nearby_cached(
+                    src,
+                    lat=center_lat,
+                    lng=center_lng,
+                    radius_m=DEFAULT_DISCOVERY_RADIUS_M,
+                    categories=group,
+                )
+                for group in DISCOVERY_CATEGORY_GROUPS
+            ]
         )
         raw_candidates = fetch.candidates
 
@@ -229,12 +265,19 @@ def search_places(
     resolution = resolve_search_term(term)
 
     if resolution.kind == "category":
-        fetch = fetch_search_cached(
-            src,
-            bbox=coarse_bbox,
-            text="",
-            categories=resolution.categories,
-            conditions=resolution.conditions,
+        # Category match + name match: OSM often tags a "Lanchonete X" as
+        # restaurant/cafe, so the category alone misses it.
+        fetch = merge_fetches(
+            [
+                fetch_search_cached(
+                    src,
+                    bbox=coarse_bbox,
+                    text="",
+                    categories=resolution.categories,
+                    conditions=resolution.conditions,
+                ),
+                fetch_search_cached(src, bbox=coarse_bbox, text=term),
+            ]
         )
     elif resolution.kind == "diet":
         fetch = fetch_search_cached(

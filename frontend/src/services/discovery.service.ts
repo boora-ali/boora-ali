@@ -7,12 +7,17 @@ import type {
   SaveDiscoveredResponse,
 } from "../types/discovery";
 
+// Snap to a 0.001° grid rounding *outward* (floor south/west, ceil north/east).
+// Nearest-rounding (toFixed) can shrink a small high-zoom viewport to zero area.
+const snap = (value: number, fn: (n: number) => number): string =>
+  (fn(Math.round(value * 1e9) / 1e6) / 1e3).toFixed(3);
+
 export function formatBBox(bbox: DiscoveryBBox): string {
   return [
-    bbox.south.toFixed(3),
-    bbox.west.toFixed(3),
-    bbox.north.toFixed(3),
-    bbox.east.toFixed(3),
+    snap(bbox.south, Math.floor),
+    snap(bbox.west, Math.floor),
+    snap(bbox.north, Math.ceil),
+    snap(bbox.east, Math.ceil),
   ].join(",");
 }
 
