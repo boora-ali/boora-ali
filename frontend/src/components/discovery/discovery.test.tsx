@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import * as maplibregl from "maplibre-gl";
 import { LocationFlow } from "./LocationFlow";
 import { BundleStrip } from "./BundleStrip";
-import { LabelChips } from "./LabelChips";
 import { SearchBox } from "./SearchBox";
 import { DiscoveryMap } from "./DiscoveryMap";
 import { PublicRoute } from "../auth/PublicRoute";
@@ -195,26 +194,6 @@ describe("Discovery frontend components", () => {
       </MemoryRouter>,
     );
     expect(screen.getByText(/discovery is resting until tomorrow/i)).toBeInTheDocument();
-  });
-
-  // 9.5 LabelChips
-  it("hides friends chip when unsupported and toggles labels", async () => {
-    const user = userEvent.setup();
-    const onToggle = vi.fn();
-
-    const { rerender } = render(
-      <LabelChips selected={["open_now"]} friendsSupported={false} onToggle={onToggle} />,
-    );
-    expect(screen.queryByRole("button", { name: /friends have been here/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /open now/i })).toHaveAttribute("aria-pressed", "true");
-
-    await user.click(screen.getByRole("button", { name: /vegan/i }));
-    expect(onToggle).toHaveBeenCalledWith("vegan");
-
-    rerender(
-      <LabelChips selected={[]} friendsSupported={true} onToggle={onToggle} />,
-    );
-    expect(screen.getByRole("button", { name: /friends have been here/i })).toBeInTheDocument();
   });
 
   // 9.6 SearchBox

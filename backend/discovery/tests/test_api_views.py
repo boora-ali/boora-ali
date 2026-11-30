@@ -34,6 +34,8 @@ class StubPlaceSource(PlaceSource):
         self.items = items or []
         self.fail = fail
         self.last_search_kwargs: dict | None = None
+        self.search_history: list[dict] = []
+        self.nearby_categories: list[tuple[str, ...]] = []
         self.nearby_calls = 0
         self.search_calls = 0
 
@@ -41,6 +43,7 @@ class StubPlaceSource(PlaceSource):
         self, lat, lng, radius_m=2000, categories=(), conditions=(), limit=20, offset=0
     ):
         self.nearby_calls += 1
+        self.nearby_categories.append(tuple(categories))
         if self.fail:
             raise PlaceSourceError("upstream failed")
         return list(self.items)
@@ -53,6 +56,7 @@ class StubPlaceSource(PlaceSource):
             "categories": categories,
             "conditions": conditions,
         }
+        self.search_history.append(self.last_search_kwargs)
         if self.fail:
             raise PlaceSourceError("upstream failed")
         return list(self.items)
@@ -244,10 +248,15 @@ class TestDiscoverySearchEndpoint:
         assert res.status_code == 200
         body = res.json()
         assert body["external_status"] == "ok"
-        assert stub.last_search_kwargs["text"] == ""
-        assert (
-            "catering.restaurant.steak_house" in stub.last_search_kwargs["categories"]
-        )
+        category_calls = [c for c in stub.search_history if c["text"] == ""]
+        name_calls = [c for c in stub.search_history if c["text"] == "churrasco"]
+        assert len(category_calls) == 1
+        assert "catering.restaurant.steak_house" in category_calls[0]["categories"]
+        # Name match too: OSM often tags a place by name but not by category.
+        assert len(name_calls) == 1
+        # Same place returned by both queries must not be duplicated.
+        ext_ids = [p["external_id"] for p in body["around"]]
+        assert len(ext_ids) == len(set(ext_ids))
         # g-outside must be excluded because it lies outside bbox
         ext_ids = [p["external_id"] for p in body["around"]]
         assert "g-outside" not in ext_ids
@@ -361,3 +370,80 @@ class TestDiscoverySaveEndpoint:
         )
         assert res.status_code == 201
         assert res.json()["place"]["categories"] == []
+
+
+@pytest.mark.django_db
+class TestDiscoveryBeyondFood:
+    BBOX = "-3.15,-60.05,-3.10,-60.00"
+
+    def _theatre(self) -> Candidate:
+        return Candidate(
+            external_source="geoapify",
+            external_id="g-theatre",
+            name="Teatro Amazonas",
+            lat=-3.130,
+            lng=-60.023,
+            address="Largo de Sao Sebastiao",
+            categories=("entertainment.culture.theatre", "tourism.sights"),
+        )
+
+    def test_area_discovery_queries_food_and_experience_groups(self, monkeypatch):
+        cache.clear()
+        user = baker.make(User)
+        stub = StubPlaceSource([self._theatre()])
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+
+        res = _auth_client(user).get("/api/discovery/?lat=-3.130&lng=-60.023")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["status"] == "ok"
+        assert stub.nearby_calls == 2
+        all_cats = {c for group in stub.nearby_categories for c in group}
+        assert "catering" in all_cats
+        assert "entertainment" in all_cats
+        assert "tourism.sights" in all_cats
+        # Both groups returned the same theatre: deduped to one entry.
+        assert [p["external_id"] for p in body["places"]] == ["g-theatre"]
+
+    def test_bbox_discovery_queries_both_groups(self, monkeypatch):
+        cache.clear()
+        user = baker.make(User)
+        stub = StubPlaceSource([self._theatre()])
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+
+        res = _auth_client(user).get(f"/api/discovery/?bbox={self.BBOX}")
+        assert res.status_code == 200
+        groups = [c["categories"] for c in stub.search_history]
+        assert len(groups) == 2
+        assert any("entertainment" in g for g in groups)
+        assert any("catering" in g for g in groups)
+        assert [p["external_id"] for p in res.json()["places"]] == ["g-theatre"]
+
+    def test_search_teatro_uses_theatre_category(self, monkeypatch):
+        cache.clear()
+        user = baker.make(User)
+        stub = StubPlaceSource([self._theatre()])
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+
+        res = _auth_client(user).get(
+            f"/api/discovery/search/?q=teatro&bbox={self.BBOX}"
+        )
+        assert res.status_code == 200
+        category_calls = [c for c in stub.search_history if c["text"] == ""]
+        assert category_calls[0]["categories"] == ("entertainment.culture.theatre",)
+        assert [p["external_id"] for p in res.json()["around"]] == ["g-theatre"]
+
+    def test_search_by_name_is_not_restricted_to_food(self, monkeypatch):
+        cache.clear()
+        user = baker.make(User)
+        stub = StubPlaceSource([self._theatre()])
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+
+        res = _auth_client(user).get(
+            f"/api/discovery/search/?q=teatro amazonas&bbox={self.BBOX}"
+        )
+        assert res.status_code == 200
+        assert stub.last_search_kwargs["text"] == "teatro amazonas"
+        # Empty categories => source falls back to the broad default set.
+        assert stub.last_search_kwargs["categories"] == ()
+        assert [p["external_id"] for p in res.json()["around"]] == ["g-theatre"]

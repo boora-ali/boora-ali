@@ -58,3 +58,22 @@ def test_fake_source_and_candidate_roundtrip():
     bbox = BBox(south=-3.2, west=-60.1, north=-3.0, east=-59.9)
     assert source.search_name(bbox, "gaucha") == [cand]
     assert source.search_name(bbox, "sushi") == []
+
+
+def test_bbox_rounded_expands_outward_and_never_collapses():
+    # Small viewport (~150 m) at high zoom, edges that round "inward".
+    bbox = BBox(south=-3.13045, west=-60.02345, north=-3.12955, east=-60.02255)
+    coarse = bbox.rounded(3)
+
+    assert coarse == BBox(south=-3.131, west=-60.024, north=-3.129, east=-60.022)
+    assert coarse.south < coarse.north
+    assert coarse.west < coarse.east
+    # Every point of the original viewport stays inside the coarse bbox.
+    assert coarse.contains(bbox.south, bbox.west)
+    assert coarse.contains(bbox.north, bbox.east)
+
+
+def test_bbox_rounded_is_idempotent():
+    bbox = BBox(south=-3.131, west=-60.024, north=-3.129, east=-60.022)
+    assert bbox.rounded(3) == bbox
+    assert bbox.rounded(3).rounded(3) == bbox.rounded(3)

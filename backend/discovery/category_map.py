@@ -7,10 +7,36 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from discovery.sources.base import Candidate
 
-DEFAULT_DISCOVERY_CATEGORIES: tuple[str, ...] = (
+FOOD_DISCOVERY_CATEGORIES: tuple[str, ...] = (
     "catering",
     "commercial.food_and_drink.butcher",
     "commercial.food_and_drink.bakery",
+)
+
+# Places worth visiting that are not food: culture, leisure, sights, nightlife.
+EXPERIENCE_DISCOVERY_CATEGORIES: tuple[str, ...] = (
+    "entertainment",
+    "leisure.park",
+    "leisure.spa",
+    "tourism.attraction",
+    "tourism.sights",
+    "heritage",
+    "beach",
+    "commercial.shopping_mall",
+    "commercial.marketplace",
+    "education.library",
+    "adult.nightclub",
+)
+
+# Area discovery queries each group separately so dense food areas cannot
+# crowd culture/leisure out of the provider's page.
+DISCOVERY_CATEGORY_GROUPS: tuple[tuple[str, ...], ...] = (
+    FOOD_DISCOVERY_CATEGORIES,
+    EXPERIENCE_DISCOVERY_CATEGORIES,
+)
+
+DEFAULT_DISCOVERY_CATEGORIES: tuple[str, ...] = (
+    FOOD_DISCOVERY_CATEGORIES + EXPERIENCE_DISCOVERY_CATEGORIES
 )
 
 MEAT_GEOAPIFY_CATEGORIES: frozenset[str] = frozenset(
@@ -62,6 +88,32 @@ GEOAPIFY_TO_BOORA_CATEGORY: dict[str, str] = {
     "catering.fast_food": "Lanchonete",
     "commercial.food_and_drink.bakery": "Padaria",
     "catering.restaurant": "Restaurante",
+    "entertainment.museum": "Museu",
+    "entertainment.culture.theatre": "Teatro",
+    "entertainment.culture.arts_centre": "Centro Cultural",
+    "entertainment.culture.gallery": "Galeria",
+    "entertainment.cinema": "Cinema",
+    "entertainment.zoo": "Zoológico",
+    "entertainment.aquarium": "Aquário",
+    "entertainment.planetarium": "Planetário",
+    "entertainment.theme_park": "Parque Temático",
+    "entertainment.water_park": "Parque Aquático",
+    "entertainment.bowling_alley": "Boliche",
+    "entertainment.escape_game": "Escape Room",
+    "leisure.park": "Parque",
+    "leisure.park.garden": "Jardim",
+    "leisure.spa": "Spa",
+    "tourism.attraction.viewpoint": "Mirante",
+    "tourism.attraction": "Atração",
+    "tourism.sights.place_of_worship": "Igreja / Templo",
+    "tourism.sights.memorial": "Memorial",
+    "tourism.sights": "Ponto Turístico",
+    "heritage": "Patrimônio Histórico",
+    "beach": "Praia",
+    "commercial.shopping_mall": "Shopping",
+    "commercial.marketplace": "Mercado / Feira",
+    "education.library": "Biblioteca",
+    "adult.nightclub": "Balada",
 }
 
 CUISINE_TO_BOORA_CATEGORY: dict[str, str] = {
@@ -111,6 +163,50 @@ CUISINE_LABEL_CATEGORIES: dict[str, tuple[str, ...]] = {
     "fast_food": ("catering.fast_food",),
 }
 
+# Non-food search terms -> Geoapify categories (no cuisine filtering).
+EXPERIENCE_TERM_CATEGORIES: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("museu", "museus", "museum"), ("entertainment.museum",)),
+    (
+        ("teatro", "teatros", "theatre", "theater"),
+        ("entertainment.culture.theatre",),
+    ),
+    (("cinema", "cinemas", "filme"), ("entertainment.cinema",)),
+    (
+        ("galeria", "galeria de arte", "arte", "exposicao", "gallery"),
+        ("entertainment.culture.gallery", "entertainment.culture.arts_centre"),
+    ),
+    (
+        ("cultura", "centro cultural", "cultural"),
+        ("entertainment.culture", "entertainment.museum"),
+    ),
+    (
+        ("parque", "parques", "praca", "pracas", "jardim", "park"),
+        ("leisure.park",),
+    ),
+    (("zoologico", "zoo"), ("entertainment.zoo",)),
+    (("aquario", "aquarium"), ("entertainment.aquarium",)),
+    (
+        ("ponto turistico", "turismo", "turistico", "atracao", "passeio"),
+        ("tourism.attraction", "tourism.sights", "heritage"),
+    ),
+    (("mirante", "vista", "viewpoint"), ("tourism.attraction.viewpoint",)),
+    (
+        ("igreja", "catedral", "templo", "church"),
+        ("tourism.sights.place_of_worship",),
+    ),
+    (("historico", "patrimonio", "monumento"), ("heritage", "tourism.sights")),
+    (("praia", "praias", "beach"), ("beach",)),
+    (("shopping", "mall"), ("commercial.shopping_mall",)),
+    (("feira", "mercado", "mercadao", "market"), ("commercial.marketplace",)),
+    (("biblioteca", "library"), ("education.library",)),
+    (("balada", "boate", "festa", "nightclub"), ("adult.nightclub",)),
+    (("spa",), ("leisure.spa",)),
+    (
+        ("diversao", "lazer", "entretenimento"),
+        ("entertainment", "leisure.park"),
+    ),
+)
+
 
 @dataclass(frozen=True)
 class SearchTermResolution:
@@ -153,7 +249,7 @@ def _register_diet_terms(
 ) -> None:
     res = SearchTermResolution(
         kind="diet",
-        categories=DEFAULT_DISCOVERY_CATEGORIES,
+        categories=FOOD_DISCOVERY_CATEGORIES,
         conditions=conditions,
         diet=diet,
     )
@@ -260,6 +356,9 @@ _register_category_terms(
     CUISINE_LABEL_CATEGORIES["fast_food"],
     cuisine="fast_food",
 )
+for _terms, _cats in EXPERIENCE_TERM_CATEGORIES:
+    _register_category_terms(_terms, _cats)
+
 _register_diet_terms(
     ("vegano", "vegana", "vegan", "plant based", "plant-based"),
     ("vegan",),

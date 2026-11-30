@@ -8,7 +8,6 @@ import { SectionLoading } from "../components/ui/SectionLoading";
 import { LocationFlow } from "../components/discovery/LocationFlow";
 import { DiscoveryMap } from "../components/discovery/DiscoveryMap";
 import { BundleStrip } from "../components/discovery/BundleStrip";
-import { LabelChips } from "../components/discovery/LabelChips";
 import { SearchBox } from "../components/discovery/SearchBox";
 import {
   loadSessionCoords,
@@ -29,6 +28,10 @@ function defaultBBoxAround(coords: CoarseCoords): DiscoveryBBox {
   };
 }
 
+// Discovery is unfiltered: everything around (food, culture, leisure, sights).
+// Stable reference so hook effects keyed on labels don't re-run every render.
+const NO_LABELS: string[] = [];
+
 export default function DiscoveryPage() {
   const { t } = useTranslation();
   const [coords, setCoords] = useState<CoarseCoords | null>(() =>
@@ -36,7 +39,6 @@ export default function DiscoveryPage() {
   );
   const [searchBBox, setSearchBBox] = useState<DiscoveryBBox | null>(null);
   const [visibleBBox, setVisibleBBox] = useState<DiscoveryBBox | null>(null);
-  const [labels, setLabels] = useState<string[]>([]);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
 
   const effectiveBBox = useMemo(() => {
@@ -49,7 +51,7 @@ export default function DiscoveryPage() {
     lat: searchBBox ? undefined : coords?.lat,
     lng: searchBBox ? undefined : coords?.lng,
     bbox: searchBBox,
-    labels,
+    labels: NO_LABELS,
     enabled: Boolean(coords),
   });
 
@@ -60,12 +62,6 @@ export default function DiscoveryPage() {
     setSearchBBox(null);
     setVisibleBBox(defaultBBoxAround(next));
     setCoords(next);
-  };
-
-  const handleToggleLabel = (label: string) => {
-    setLabels((prev) =>
-      prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label],
-    );
   };
 
   const handleSave = async (place: DiscoveredPlace) => {
@@ -118,16 +114,10 @@ export default function DiscoveryPage() {
         <>
           <SearchBox
             bbox={effectiveBBox}
-            labels={labels}
+            labels={NO_LABELS}
             savingId={savingId}
             onSave={handleSave}
             onSelectPlace={(p) => setSelectedPlaceId(p.external_id)}
-          />
-
-          <LabelChips
-            selected={labels}
-            friendsSupported={data?.friends_supported ?? false}
-            onToggle={handleToggleLabel}
           />
 
           {isRateLimited && (
