@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import math
 
+from django.db import connection
 from django.db.models import Q
 
 from discovery.category_map import normalize_text
-from discovery.models import OverturePlace
+from discovery.embedding.model import MODEL_NAME
+from discovery.models import OvertureEmbedding, OverturePlace
 from discovery.overture.categories import category_filter_token
 from discovery.ranking import haversine_m
 from discovery.sources.base import BBox, Candidate, PlaceSource
@@ -112,3 +114,45 @@ class OvertureSource(PlaceSource):
     def get_by_id(self, external_id: str) -> Candidate | None:
         row = OverturePlace.objects.filter(gers_id=external_id).first()
         return row.to_candidate() if row else None
+
+    def semantic_search(
+        self,
+        bbox: BBox,
+        vector: list[float],
+        *,
+        limit: int = OVERTURE_PAGE_SIZE,
+        min_similarity: float = 0.60,
+    ) -> list[Candidate]:
+        """Places in the (clamped) area whose embedding is closest to `vector`.
+
+        Exact cosine scan inside the area — no ANN index, so far-away look-alikes
+        can never crowd out local results. Postgres + pgvector only.
+        """
+        if connection.vendor != "postgresql" or not vector:
+            return []
+        box = _clamp(bbox)
+        place_t = OverturePlace._meta.db_table
+        emb_t = OvertureEmbedding._meta.db_table
+        literal = "[" + ",".join(f"{v:.6f}" for v in vector) + "]"
+        sql = f"""
+            SELECT p.*
+            FROM {place_t} p
+            JOIN {emb_t} e ON e.gers_id = p.gers_id AND e.model = %s
+            WHERE p.lat BETWEEN %s AND %s
+              AND p.lng BETWEEN %s AND %s
+              AND (e.embedding <=> %s::halfvec) <= %s
+            ORDER BY e.embedding <=> %s::halfvec
+            LIMIT %s
+        """  # noqa: S608 — table names are model constants
+        params = [
+            MODEL_NAME,
+            box.south,
+            box.north,
+            box.west,
+            box.east,
+            literal,
+            1.0 - min_similarity,
+            literal,
+            limit,
+        ]
+        return [row.to_candidate() for row in OverturePlace.objects.raw(sql, params)]

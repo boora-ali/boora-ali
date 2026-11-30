@@ -1,6 +1,8 @@
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
+from pgvector.django import HalfVectorField
 
+from discovery.embedding.model import DIM
 from discovery.overture.categories import decode_categories
 from discovery.sources.base import Candidate
 
@@ -26,6 +28,8 @@ class OverturePlace(models.Model):
     website = models.CharField(max_length=500, blank=True)
     confidence = models.FloatField()
     release = models.CharField(max_length=32)
+    # text_hash(place_embedding_text(...)): re-embed when it changes.
+    embed_hash = models.CharField(max_length=16, blank=True)
 
     class Meta:
         db_table = "discovery_overture_place"
@@ -78,3 +82,19 @@ class OvertureImport(models.Model):
 
     def __str__(self) -> str:
         return f"{self.release} ({self.status})"
+
+
+class OvertureEmbedding(models.Model):
+    """Semantic vector per Overture place. Kept apart from OverturePlace, which
+    is replaced wholesale every week; rows here change only when needed."""
+
+    gers_id = models.CharField(max_length=64, primary_key=True)
+    text_hash = models.CharField(max_length=16)
+    model = models.CharField(max_length=100)
+    embedding = HalfVectorField(dimensions=DIM)
+
+    class Meta:
+        db_table = "discovery_overture_embedding"
+
+    def __str__(self) -> str:
+        return self.gers_id
