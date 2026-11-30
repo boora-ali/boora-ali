@@ -13,6 +13,14 @@ updates:
       default-days: 7
     commit-message:
       prefix: "chore(deps)"
+    # Django minor/major bumps (e.g. 6.0 -> 6.1) break the resolver until DRF,
+    # django-filter, cors-headers, unfold... support them: do those on purpose.
+    # Security patches (6.0.x) still come through.
+    ignore:
+      - dependency-name: "django"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     groups:
       python-minor-patch:
         applies-to: version-updates

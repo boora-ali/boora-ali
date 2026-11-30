@@ -111,7 +111,7 @@ export function DiscoveryMap({
     map.addControl(
       new maplibregl.AttributionControl({
         compact: true,
-        customAttribution: "Powered by Geoapify · © OpenStreetMap contributors",
+        customAttribution: "Powered by Geoapify · © OpenStreetMap contributors · © Overture Maps Foundation",
       }),
       "bottom-right",
     );
