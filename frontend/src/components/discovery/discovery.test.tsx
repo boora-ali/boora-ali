@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 import { LocationFlow } from "./LocationFlow";
 import { BundleStrip } from "./BundleStrip";
 import { LabelChips } from "./LabelChips";
