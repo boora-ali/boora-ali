@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useRef, useState, type ComponentType } from "react";
+import { startTransition, Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { placesService, placePageCache, type Page, type PlaceFilters } from "../services/places.service";
@@ -20,6 +20,12 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
+
+const AroundYouStrip = lazy(() =>
+  import("../components/discovery/AroundYouStrip").then((m) => ({
+    default: m.AroundYouStrip,
+  })),
+);
 
 const PAGE_SIZE = 4;
 
@@ -204,6 +210,11 @@ export default function PlacesPage() {
           </Link>
         </div>
       </div>
+
+      {/* Compact lazy "Around you" discovery strip */}
+      <Suspense fallback={null}>
+        <AroundYouStrip />
+      </Suspense>
 
       {/* Search + filter inline */}
       <PlaceFilterPopover

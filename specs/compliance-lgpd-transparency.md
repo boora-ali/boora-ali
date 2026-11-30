@@ -28,7 +28,7 @@ O que falta é tornar isso mais explícito para o titular, sem adicionar endpoin
 
 - `frontend/src/routes/PrivacyPolicyPage.tsx`
   - resumir os dados tratados por categoria;
-  - listar os operadores/terceiros com a finalidade de cada um;
+  - listar os operadores/terceiros com a finalidade de cada um (Cloudflare, Cloudflare R2, Resend, Google OAuth e Geoapify como processador de localização aproximada arredondada para ~100 m na descoberta, sem armazenamento);
   - explicitar retenção e base prática de cada bloco de dado;
   - mapear os direitos do titular para as ações existentes no app.
 

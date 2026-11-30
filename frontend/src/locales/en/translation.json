@@ -253,6 +253,10 @@
         "google": {
           "label": "Google OAuth",
           "detail": "optional social login, with your Google name, email, and photo."
+        },
+        "geoapify": {
+          "label": "Geoapify",
+          "detail": "approximate location (rounded to ~100 m) is sent to find nearby food places during discovery and is not stored."
         }
       },
       "retention": {
@@ -543,5 +547,91 @@
     "accept": "I have read and accept the Terms of Use and Privacy Policy",
     "disclaimer": "By accepting, you confirm that you are at least 13 years old.",
     "error": "Could not record your acceptance. Please try again."
+  },
+  "nav": {
+    "discover": "Discover",
+    "diary": "Diary",
+    "collections": "Collections",
+    "account": "Account"
+  },
+  "discovery": {
+    "title": "Discover",
+    "subtitle": "Food spots around you, ranked by your taste.",
+    "aroundYou": "Around you",
+    "seeAll": "Open discovery",
+    "attribution": "Powered by Geoapify · © OpenStreetMap contributors",
+    "searchThisArea": "Search this area",
+    "save": "Save",
+    "saving": "Saving...",
+    "savedToast": "Saved to your diary!",
+    "saveError": "Could not save this place.",
+    "inYourDiary": "In your diary",
+    "openInDiary": "Open in diary",
+    "openNow": "Open now",
+    "closedNow": "Closed",
+    "distanceMeters": "{{count}} m",
+    "distanceKm": "{{value}} km",
+    "communityRating": "{{rating}}/10 ({{count}})",
+    "rateLimited": "You reached the discovery limit for now. Showing your last results.",
+    "retry": "Try again",
+    "goToDiary": "Open my diary",
+    "empty": {
+      "title": "No places found here",
+      "description": "Try widening the map area or searching another neighborhood."
+    },
+    "resting": {
+      "title": "Discovery is resting until tomorrow",
+      "description": "We hit today's free discovery quota. Your diary is still ready to use."
+    },
+    "unavailable": {
+      "title": "Discovery is temporarily unavailable",
+      "description": "We couldn't reach the place provider right now. Your diary keeps working normally."
+    },
+    "location": {
+      "explainerTitle": "Find spots around you",
+      "explainerBody": "We use your approximate location (rounded to ~100 m) only to find nearby places. Your coordinates are never stored or logged.",
+      "allowButton": "Use my approximate location",
+      "manualButton": "Type a neighborhood instead",
+      "deniedTitle": "Location permission not granted",
+      "deniedBody": "No problem — type a neighborhood or address to explore nearby places.",
+      "fallbackPlaceholder": "Neighborhood, street or city (e.g. Adrianópolis, Manaus)",
+      "fallbackSubmit": "Explore area",
+      "fallbackUseCity": "Use {{city}}",
+      "fallbackNotFound": "We couldn't find that area. Try another neighborhood or city.",
+      "locating": "Getting approximate location...",
+      "changeArea": "Change area"
+    },
+    "bundles": {
+      "your_kind": "Your kind of place",
+      "because_you_liked": "Because you liked {{place_name}}",
+      "open_now": "Open now",
+      "friends_been_here": "Friends have been here",
+      "something_different": "Something different",
+      "meat": "Meat",
+      "most_saved": "Most saved in Boora Ali"
+    },
+    "labels": {
+      "open_now": "Open now",
+      "vegan": "Vegan / Vegetarian",
+      "your_kind": "Your kind of place",
+      "friends": "Friends have been here",
+      "cuisine_meat": "Meat & BBQ",
+      "cuisine_pizza": "Pizza",
+      "cuisine_burger": "Burgers",
+      "cuisine_japanese": "Japanese",
+      "cuisine_cafe": "Coffee",
+      "cuisine_bar": "Bars"
+    },
+    "search": {
+      "placeholder": "Search your diary or nearby (e.g. pizza, churrasco, vegan...)",
+      "clear": "Clear search",
+      "inYourDiary": "In your diary",
+      "aroundYou": "Around you",
+      "noDiaryResults": "No matches in your diary",
+      "noAroundResults": "No nearby places found for this search",
+      "typeMoreHint": "Type at least 3 characters to search around you",
+      "externalResting": "External search is resting until tomorrow. Showing your diary results.",
+      "externalUnavailable": "External search is unavailable right now. Showing your diary results."
+    }
   }
 }

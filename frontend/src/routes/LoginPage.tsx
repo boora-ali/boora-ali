@@ -25,6 +25,8 @@ import { LottieState } from "../components/ui/LottieState";
 import { reportApiError } from "../utils/form-api-error";
 import { SESSION_INVALIDATED_KEY } from "../utils/constants";
 import { Footer } from "../components/layout/Footer";
+import { discoveryService } from "../services/discovery.service";
+import { setCachedDiscoveryConfig } from "../hooks/useDiscovery";
 import { loginSchema, type LoginFormValues } from "../schemas/auth";
 import "./AuthPage.css";
 
@@ -60,6 +62,16 @@ export default function LoginPage() {
 
   const hasTurnstile = !!import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
+  const resolvePostLoginRoute = async (): Promise<string> => {
+    try {
+      const cfg = await discoveryService.getConfig();
+      setCachedDiscoveryConfig(cfg);
+      return cfg.enabled ? "/descobrir" : "/places";
+    } catch {
+      return "/places";
+    }
+  };
+
   const onSubmit = async (data: LoginFormValues) => {
     if (hasTurnstile && !turnstileToken && !turnstileError) {
       toast.error(t("auth.login.turnstileRequired"));
@@ -69,7 +81,7 @@ export default function LoginPage() {
     try {
       form.clearErrors("root");
       await login(data.username, data.password, turnstileToken || undefined);
-      nav("/places");
+      nav(await resolvePostLoginRoute());
     } catch (error) {
       reportApiError({
         setError: form.setError,
@@ -177,7 +189,7 @@ export default function LoginPage() {
                 try {
                   form.clearErrors("root");
                   await googleLogin(idToken);
-                  nav("/places");
+                  nav(await resolvePostLoginRoute());
                 } catch (error) {
                   reportApiError({
                     setError: form.setError,

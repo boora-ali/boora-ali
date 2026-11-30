@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { Navigate } from "react-router";
 import { useAuth } from "../../contexts/useAuth";
+import { getCachedDiscoveryConfig } from "../../hooks/useDiscovery";
 import { LoadingState } from "../ui/LoadingState";
 
 export function PublicRoute({ children }: { children: ReactElement }) {
@@ -14,5 +15,10 @@ export function PublicRoute({ children }: { children: ReactElement }) {
     );
   }
 
-  return user ? <Navigate to="/places" replace /> : children;
+  if (user) {
+    const enabled = getCachedDiscoveryConfig()?.enabled ?? false;
+    return <Navigate to={enabled ? "/descobrir" : "/places"} replace />;
+  }
+
+  return children;
 }

@@ -253,6 +253,10 @@
         "google": {
           "label": "Google OAuth",
           "detail": "login social opcional, com nome, e-mail e foto do Google."
+        },
+        "geoapify": {
+          "label": "Geoapify",
+          "detail": "localização aproximada (arredondada para ~100 m) enviada para encontrar lugares próximos na descoberta e não armazenada."
         }
       },
       "retention": {
@@ -544,5 +548,91 @@
     "accept": "Li e aceito os Termos de Uso e a Política de Privacidade",
     "disclaimer": "Ao aceitar, você confirma que tem pelo menos 13 anos de idade.",
     "error": "Não foi possível registrar o aceite. Tente novamente."
+  },
+  "nav": {
+    "discover": "Descobrir",
+    "diary": "Diário",
+    "collections": "Coleções",
+    "account": "Conta"
+  },
+  "discovery": {
+    "title": "Descobrir",
+    "subtitle": "Lugares perto de você, ordenados pelo seu gosto.",
+    "aroundYou": "Perto de você",
+    "seeAll": "Abrir descoberta",
+    "attribution": "Powered by Geoapify · © OpenStreetMap contributors",
+    "searchThisArea": "Buscar nesta área",
+    "save": "Salvar",
+    "saving": "Salvando...",
+    "savedToast": "Salvo no seu diário!",
+    "saveError": "Não foi possível salvar este lugar.",
+    "inYourDiary": "No seu diário",
+    "openInDiary": "Abrir no diário",
+    "openNow": "Aberto agora",
+    "closedNow": "Fechado",
+    "distanceMeters": "{{count}} m",
+    "distanceKm": "{{value}} km",
+    "communityRating": "{{rating}}/10 ({{count}})",
+    "rateLimited": "Você atingiu o limite de descoberta por agora. Mostrando os últimos resultados.",
+    "retry": "Tentar novamente",
+    "goToDiary": "Abrir meu diário",
+    "empty": {
+      "title": "Nenhum lugar encontrado aqui",
+      "description": "Tente ampliar a área no mapa ou buscar em outro bairro."
+    },
+    "resting": {
+      "title": "A descoberta está descansando até amanhã",
+      "description": "Atingimos a cota gratuita de hoje. Seu diário continua funcionando normalmente."
+    },
+    "unavailable": {
+      "title": "Descoberta temporariamente indisponível",
+      "description": "Não conseguimos consultar o provedor de lugares agora. Seu diário segue normal."
+    },
+    "location": {
+      "explainerTitle": "Descubra lugares perto de você",
+      "explainerBody": "Usamos sua localização aproximada (arredondada para ~100 m) só para achar lugares próximos. Suas coordenadas nunca são salvas ou registradas.",
+      "allowButton": "Usar minha localização aproximada",
+      "manualButton": "Digitar um bairro",
+      "deniedTitle": "Permissão de localização não concedida",
+      "deniedBody": "Sem problemas — digite um bairro ou endereço para explorar lugares por perto.",
+      "fallbackPlaceholder": "Bairro, rua ou cidade (ex: Adrianópolis, Manaus)",
+      "fallbackSubmit": "Explorar área",
+      "fallbackUseCity": "Usar {{city}}",
+      "fallbackNotFound": "Não encontramos essa área. Tente outro bairro ou cidade.",
+      "locating": "Obtendo localização aproximada...",
+      "changeArea": "Trocar área"
+    },
+    "bundles": {
+      "your_kind": "A sua cara",
+      "because_you_liked": "Porque você gostou de {{place_name}}",
+      "open_now": "Aberto agora",
+      "friends_been_here": "Amigos já foram",
+      "something_different": "Algo diferente",
+      "meat": "Carnes",
+      "most_saved": "Mais salvos no Boora Ali"
+    },
+    "labels": {
+      "open_now": "Aberto agora",
+      "vegan": "Vegano / Vegetariano",
+      "your_kind": "A sua cara",
+      "friends": "Amigos já foram",
+      "cuisine_meat": "Carnes e Churrasco",
+      "cuisine_pizza": "Pizza",
+      "cuisine_burger": "Hambúrguer",
+      "cuisine_japanese": "Japonesa",
+      "cuisine_cafe": "Café",
+      "cuisine_bar": "Bares"
+    },
+    "search": {
+      "placeholder": "Buscar no diário ou perto de você (ex: pizza, churrasco, vegano...)",
+      "clear": "Limpar busca",
+      "inYourDiary": "No seu diário",
+      "aroundYou": "Perto de você",
+      "noDiaryResults": "Nenhum lugar encontrado no seu diário",
+      "noAroundResults": "Nenhum lugar encontrado perto de você",
+      "typeMoreHint": "Digite pelo menos 3 caracteres para buscar perto de você",
+      "externalResting": "A busca externa está descansando até amanhã. Mostrando resultados do seu diário.",
+      "externalUnavailable": "A busca externa está indisponível agora. Mostrando resultados do seu diário."
+    }
   }
 }
