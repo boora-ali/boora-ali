@@ -132,6 +132,34 @@ services:
       valkey:
         condition: service_healthy
 
+  # Weekly Overture import worker (queue "overture"), isolated from celery-worker.
+  celery-import:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d import@$$HOSTNAME --timeout 5 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    env_file:
+      - .env.dev
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      OTEL_SERVICE_NAME: bora-ali
+      REDIS_URL: redis://valkey:6379/0
+      CELERY_BROKER_URL: redis://valkey:6379/1
+      CELERY_RESULT_BACKEND: redis://valkey:6379/2
+    command: celery -A config worker -l info -c 1 -Q overture -n import@%h
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+
   celery-beat:
     build:
       context: ./backend

@@ -84,6 +84,32 @@ services:
       valkey:
         condition: service_healthy
 
+  # Weekly Overture import (DuckDB, ~1.2 GB peak) isolated from the main worker.
+  celery-import:
+    image: ghcr.io/boora-ali/backend:${IMAGE_TAG:-dev-latest}
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 4096M
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://valkey:6379/0
+      CELERY_BROKER_URL: redis://valkey:6379/1
+      CELERY_RESULT_BACKEND: redis://valkey:6379/2
+    command: celery -A config worker -l info -c 1 -Q overture -n import@%h
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+
   celery-beat:
     image: ghcr.io/boora-ali/backend:${IMAGE_TAG:-dev-latest}
     restart: unless-stopped
