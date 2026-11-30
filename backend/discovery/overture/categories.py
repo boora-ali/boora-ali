@@ -104,9 +104,12 @@ def to_geoapify_categories(
     """Map an Overture place to Geoapify-style categories (most specific first)."""
     if basic_category not in _BY_BASIC:
         return ()
-    specific = _BY_OVERTURE_CATEGORY.get(overture_category or "", ())
-    merged = specific + tuple(c for c in _BY_BASIC[basic_category] if c not in specific)
-    return merged
+    # A specific override replaces the generic group mapping: parents are already
+    # matched by prefix (catering.restaurant.pizza matches "catering.restaurant"),
+    # and the group default can be wrong (ice cream is not fast food).
+    return (
+        _BY_OVERTURE_CATEGORY.get(overture_category or "") or _BY_BASIC[basic_category]
+    )
 
 
 def encode_categories(cats: tuple[str, ...]) -> str:

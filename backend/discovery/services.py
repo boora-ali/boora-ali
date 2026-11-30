@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -21,7 +22,7 @@ from discovery.category_map import (
     map_candidate_to_boora_categories,
     resolve_search_term,
 )
-from discovery.dedupe import find_already_in_diary
+from discovery.dedupe import find_already_in_diary, merge_cross_source
 from discovery.opening_hours import is_open_now
 from discovery.ranking import (
     ScoringContext,
@@ -33,14 +34,48 @@ from discovery.ranking import (
 )
 from discovery.sources.base import BBox, Candidate, PlaceSource, PlaceSourceError
 from discovery.sources.geoapify import GeoapifySource
+from discovery.sources.overture import OvertureSource
 from discovery.taste import get_taste_profile
 from places.models import Category, CoordsStatus, Place, PlaceCategory, PlaceStatus
 
 DEFAULT_DISCOVERY_RADIUS_M = 2000
+# Geoapify fallback for area discovery: Overture found fewer than this many
+# places in an area at least this big (tiny zoomed-in viewports never fall back).
+FALLBACK_MIN_RESULTS = 10
+FALLBACK_MIN_AREA_KM2 = 1.0
 
 
 def get_place_source() -> PlaceSource:
+    """Fallback provider (Geoapify): cached and budgeted."""
     return GeoapifySource()
+
+
+def get_local_source() -> OvertureSource:
+    """Primary provider: local Overture table, no API and no budget."""
+    return OvertureSource()
+
+
+def _bbox_area_km2(bbox: BBox) -> float:
+    height = haversine_m(bbox.south, bbox.west, bbox.north, bbox.west)
+    mid_lat = (bbox.south + bbox.north) / 2.0
+    width = haversine_m(mid_lat, bbox.west, mid_lat, bbox.east)
+    return (height * width) / 1_000_000.0
+
+
+def _needs_fallback(local_count: int, area_km2: float) -> bool:
+    return local_count < FALLBACK_MIN_RESULTS and area_km2 >= FALLBACK_MIN_AREA_KM2
+
+
+def _search_local(bbox: BBox, term: str, resolution) -> list[Candidate]:
+    local = get_local_source()
+    if resolution.kind == "diet":
+        return []  # Overture has no diet data; Geoapify conditions handle it.
+    if resolution.kind == "category":
+        return merge_cross_source(
+            local.search_name(bbox, "", categories=resolution.categories),
+            local.search_name(bbox, term),
+        )
+    return local.search_name(bbox, term)
 
 
 def merge_fetches(fetches: list[FetchResult]) -> FetchResult:
@@ -158,6 +193,7 @@ def discover_places(
     now: datetime | None = None,
 ) -> dict[str, Any]:
     src = source or get_place_source()
+    local = get_local_source()
     active_labels = labels or []
 
     if bbox is not None:
@@ -168,41 +204,57 @@ def discover_places(
             500.0,
             haversine_m(center_lat, center_lng, coarse_bbox.north, coarse_bbox.east),
         )
-        fetch = merge_fetches(
-            [
-                fetch_search_cached(src, coarse_bbox, text="", categories=group)
-                for group in DISCOVERY_CATEGORY_GROUPS
+        area_km2 = _bbox_area_km2(coarse_bbox)
+        local_candidates = local.search_name(coarse_bbox, "")
+
+        def fetch_fallback() -> FetchResult:
+            fetch = merge_fetches(
+                [
+                    fetch_search_cached(src, coarse_bbox, text="", categories=group)
+                    for group in DISCOVERY_CATEGORY_GROUPS
+                ]
+            )
+            fetch.candidates[:] = [
+                c for c in fetch.candidates if coarse_bbox.contains(c.lat, c.lng)
             ]
-        )
-        raw_candidates = [
-            c for c in fetch.candidates if coarse_bbox.contains(c.lat, c.lng)
-        ]
+            return fetch
+
     else:
         assert lat is not None and lng is not None
         center_lat = round(float(lat), 3)
         center_lng = round(float(lng), 3)
         radius_m = float(DEFAULT_DISCOVERY_RADIUS_M)
-        fetch = merge_fetches(
-            [
-                fetch_nearby_cached(
-                    src,
-                    lat=center_lat,
-                    lng=center_lng,
-                    radius_m=DEFAULT_DISCOVERY_RADIUS_M,
-                    categories=group,
-                )
-                for group in DISCOVERY_CATEGORY_GROUPS
-            ]
+        area_km2 = math.pi * (radius_m / 1000.0) ** 2
+        local_candidates = local.nearby(
+            center_lat, center_lng, radius_m=DEFAULT_DISCOVERY_RADIUS_M
         )
-        raw_candidates = fetch.candidates
 
-    if fetch.status != "ok":
-        return {
-            "status": fetch.status,
-            "friends_supported": has_follow_support(),
-            "places": [],
-            "bundles": [],
-        }
+        def fetch_fallback() -> FetchResult:
+            return merge_fetches(
+                [
+                    fetch_nearby_cached(
+                        src,
+                        lat=center_lat,
+                        lng=center_lng,
+                        radius_m=DEFAULT_DISCOVERY_RADIUS_M,
+                        categories=group,
+                    )
+                    for group in DISCOVERY_CATEGORY_GROUPS
+                ]
+            )
+
+    raw_candidates = local_candidates
+    if _needs_fallback(len(local_candidates), area_km2):
+        fetch = fetch_fallback()
+        if fetch.status == "ok":
+            raw_candidates = merge_cross_source(local_candidates, fetch.candidates)
+        elif not local_candidates:
+            return {
+                "status": fetch.status,
+                "friends_supported": has_follow_support(),
+                "places": [],
+                "bundles": [],
+            }
 
     profile = get_taste_profile(user_id)
     scored = score_candidates(
@@ -264,7 +316,11 @@ def search_places(
     coarse_bbox = bbox.rounded(3)
     resolution = resolve_search_term(term)
 
-    if resolution.kind == "category":
+    local_hits = _search_local(coarse_bbox, term, resolution)
+    if local_hits:
+        # Overture answered: Geoapify (and its budget) only when it found nothing.
+        fetch = FetchResult(status="ok", candidates=local_hits)
+    elif resolution.kind == "category":
         # Category match + name match: OSM often tags a "Lanchonete X" as
         # restaurant/cafe, so the category alone misses it.
         fetch = merge_fetches(
@@ -350,8 +406,11 @@ def save_discovered_place(
     if existing is not None:
         return existing, False
 
-    candidate = get_cached_candidate(external_source, external_id)
-    if candidate is None:
+    if external_source == OvertureSource.source_name:
+        candidate = get_local_source().get_by_id(external_id)
+    else:
+        candidate = get_cached_candidate(external_source, external_id)
+    if candidate is None and external_source != OvertureSource.source_name:
         src = source or get_place_source()
         try:
             consume_budget(1)

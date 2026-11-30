@@ -86,3 +86,29 @@ def find_already_in_diary(
                     break
 
     return matched
+
+
+def merge_cross_source(
+    primary: list[Candidate], secondary: list[Candidate]
+) -> list[Candidate]:
+    """Keep every primary candidate; add secondary ones that are not the same place.
+
+    Same place = same (source, id), or within NEARBY_DEDUPE_METERS with a
+    similar name (e.g. Overture "Teatro Amazonas" vs Geoapify
+    "Teatro Amazonas (Manaus)").
+    """
+    merged = list(primary)
+    seen = {(c.external_source, c.external_id) for c in primary}
+    for cand in secondary:
+        key = (cand.external_source, cand.external_id)
+        if key in seen:
+            continue
+        duplicate = any(
+            haversine_m(cand.lat, cand.lng, p.lat, p.lng) <= NEARBY_DEDUPE_METERS
+            and trigram_similarity(cand.name, p.name) >= NAME_SIMILARITY_THRESHOLD
+            for p in primary
+        )
+        if not duplicate:
+            seen.add(key)
+            merged.append(cand)
+    return merged

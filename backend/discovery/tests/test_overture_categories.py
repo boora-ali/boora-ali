@@ -80,3 +80,12 @@ def test_specific_mappings_resolve_to_boora_categories():
         to_geoapify_categories("theatre_venue", "theatre_venue"),
     ):
         assert any(c in GEOAPIFY_TO_BOORA_CATEGORY for c in cats)
+
+
+@pytest.mark.parametrize(
+    "overture_category", ["ice_cream_shop", "bakery", "chocolatier", "dessert_shop"]
+)
+def test_specific_override_does_not_inherit_generic_fast_food(overture_category):
+    # A sorveteria/padaria must not show up when searching "lanchonete".
+    cats = to_geoapify_categories(overture_category, "casual_eatery")
+    assert "catering.fast_food" not in cats
