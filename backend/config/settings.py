@@ -49,6 +49,11 @@ TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/1")
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://127.0.0.1:6379/2")
 CELERY_TASK_DEFAULT_QUEUE = os.getenv("CELERY_TASK_DEFAULT_QUEUE", "default")
+# Heavy weekly import runs on its own worker (celery-import, -c 1, 4 GB).
+CELERY_TASK_ROUTES = {
+    "discovery.tasks.import_overture_places": {"queue": "overture"},
+    "discovery.tasks.embed_overture_places": {"queue": "overture"},
+}
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_ALWAYS_EAGER = os.getenv("CELERY_TASK_ALWAYS_EAGER", "False") == "True"
@@ -56,6 +61,12 @@ HISTORY_RETENTION_DAYS = int(os.getenv("HISTORY_RETENTION_DAYS", "90"))
 TRASH_RETENTION_DAYS = int(os.getenv("TRASH_RETENTION_DAYS", "30"))
 GEOAPIFY_API_KEY = os.getenv("GEOAPIFY_API_KEY", "")
 DISCOVERY_ENABLED = os.getenv("DISCOVERY_ENABLED", "False") == "True"
+# Semantic search (local embeddings + pgvector). Off until vectors are built.
+DISCOVERY_SEMANTIC_ENABLED = os.getenv("DISCOVERY_SEMANTIC_ENABLED", "False") == "True"
+DISCOVERY_SEMANTIC_MIN_SIMILARITY = 0.60
+DISCOVERY_SEMANTIC_LIMIT = 60
+EMBEDDER_URL = os.getenv("EMBEDDER_URL", "")
+EMBEDDER_TIMEOUT_SECONDS = 0.15
 DISCOVERY_DAILY_CREDIT_BUDGET = int(os.getenv("DISCOVERY_DAILY_CREDIT_BUDGET", "2500"))
 DISCOVERY_SCORE_WEIGHTS = {
     "taste": 0.35,

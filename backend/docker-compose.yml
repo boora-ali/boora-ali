@@ -2,7 +2,7 @@ version: "3.9"
 
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:0.8.7-pg16-trixie
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}

@@ -32,3 +32,17 @@ def api_client():
 def auth_client(api_client, user):
     api_client.force_authenticate(user)
     return api_client
+
+
+def pytest_collection_modifyitems(config, items):
+    """Skip @pytest.mark.postgres tests unless running against Postgres (TEST_POSTGRES=1)."""
+    import os
+
+    import pytest
+
+    if os.environ.get("TEST_POSTGRES") == "1":
+        return
+    skip = pytest.mark.skip(reason="needs Postgres + pgvector (TEST_POSTGRES=1)")
+    for item in items:
+        if "postgres" in item.keywords:
+            item.add_marker(skip)

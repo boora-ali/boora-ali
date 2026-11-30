@@ -447,3 +447,346 @@ class TestDiscoveryBeyondFood:
         # Empty categories => source falls back to the broad default set.
         assert stub.last_search_kwargs["categories"] == ()
         assert [p["external_id"] for p in res.json()["around"]] == ["g-theatre"]
+
+
+@pytest.mark.django_db
+class TestOvertureFirst:
+    BBOX = "-3.15,-60.05,-3.10,-60.00"  # ~30 km²
+    TINY_BBOX = "-3.131,-60.024,-3.128,-60.021"  # ~0.1 km²
+
+    @staticmethod
+    def _overture(gers_id, name, lat=-3.130, lng=-60.023, cats="|catering.restaurant|"):
+        from discovery.category_map import normalize_text
+        from discovery.models import OverturePlace
+
+        return OverturePlace.objects.create(
+            gers_id=gers_id,
+            name=name,
+            name_normalized=normalize_text(name),
+            lat=lat,
+            lng=lng,
+            categories=cats,
+            confidence=0.9,
+            release="r1",
+        )
+
+    @pytest.fixture
+    def budget_calls(self, monkeypatch):
+        import discovery.cache as disc_cache
+
+        calls = []
+        original = disc_cache.consume_budget
+        monkeypatch.setattr(
+            disc_cache, "consume_budget", lambda n=1: calls.append(n) or original(n)
+        )
+        return calls
+
+    def test_rich_overture_area_does_not_call_geoapify_or_budget(
+        self, monkeypatch, budget_calls
+    ):
+        cache.clear()
+        user = baker.make(User)
+        for i in range(12):
+            self._overture(f"ov-{i}", f"Lugar {i}", lat=-3.130 + i * 0.0005)
+        stub = StubPlaceSource(_make_candidates())
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+
+        res = _auth_client(user).get(f"/api/discovery/?bbox={self.BBOX}")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["status"] == "ok"
+        assert len(body["places"]) == 12
+        assert {p["external_source"] for p in body["places"]} == {"overture"}
+        assert stub.search_calls == 0 and stub.nearby_calls == 0
+        assert budget_calls == []
+
+    def test_poor_overture_area_falls_back_and_dedupes(self, monkeypatch):
+        cache.clear()
+        user = baker.make(User)
+        self._overture("ov-teatro", "Teatro Amazonas", cats="|entertainment.culture|")
+        stub = StubPlaceSource(
+            [
+                Candidate(
+                    external_source="geoapify",
+                    external_id="g-teatro",
+                    name="Teatro Amazonas (Manaus)",
+                    lat=-3.1301,
+                    lng=-60.0231,
+                ),
+                Candidate(
+                    external_source="geoapify",
+                    external_id="g-bar",
+                    name="Bar do Armando",
+                    lat=-3.1310,
+                    lng=-60.0240,
+                    categories=("catering.bar",),
+                ),
+            ]
+        )
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+
+        res = _auth_client(user).get(f"/api/discovery/?bbox={self.BBOX}")
+        ids = sorted(p["external_id"] for p in res.json()["places"])
+        assert ids == ["g-bar", "ov-teatro"]
+        assert stub.search_calls >= 1
+
+    def test_tiny_viewport_does_not_fall_back(self, monkeypatch):
+        cache.clear()
+        user = baker.make(User)
+        self._overture("ov-1", "Casa Monsenhor")
+        stub = StubPlaceSource(_make_candidates())
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+
+        res = _auth_client(user).get(f"/api/discovery/?bbox={self.TINY_BBOX}")
+        assert [p["external_id"] for p in res.json()["places"]] == ["ov-1"]
+        assert stub.search_calls == 0
+
+    def test_search_falls_back_only_when_overture_empty(self, monkeypatch):
+        cache.clear()
+        user = baker.make(User)
+        self._overture("ov-teatro", "Teatro Amazonas", cats="|entertainment.culture|")
+        stub = StubPlaceSource(_make_candidates())
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+
+        hit = _auth_client(user).get(
+            f"/api/discovery/search/?q=teatro amazonas&bbox={self.BBOX}"
+        )
+        assert [p["external_id"] for p in hit.json()["around"]] == ["ov-teatro"]
+        assert stub.search_calls == 0
+
+        miss = _auth_client(user).get(
+            f"/api/discovery/search/?q=churrascaria norte&bbox={self.BBOX}"
+        )
+        assert stub.search_calls >= 1
+        assert "g-1" in [p["external_id"] for p in miss.json()["around"]]
+
+    def test_save_overture_place_twice_returns_existing(self, monkeypatch):
+        cache.clear()
+        user = baker.make(User)
+        Category.objects.create(name="Teatro")
+        self._overture(
+            "ov-teatro", "Teatro Amazonas", cats="|entertainment.culture.theatre|"
+        )
+        monkeypatch.setattr(
+            "discovery.services.get_place_source", lambda: StubPlaceSource([])
+        )
+        payload = {"external_source": "overture", "external_id": "ov-teatro"}
+
+        first = _auth_client(user).post("/api/discovery/save/", payload, format="json")
+        assert first.status_code == 201
+        place = first.json()["place"]
+        assert place["name"] == "Teatro Amazonas"
+        assert [c["name"] for c in place["categories"]] == ["Teatro"]
+
+        second = _auth_client(user).post("/api/discovery/save/", payload, format="json")
+        assert second.status_code == 200
+        assert second.json()["created"] is False
+        assert Place.objects.filter(user=user, external_id="ov-teatro").count() == 1
+
+
+@pytest.mark.django_db
+def test_area_discovery_returns_more_than_one_page_of_overture(monkeypatch):
+    from discovery.models import OverturePlace
+    from discovery.services import AREA_PAGE_SIZE
+
+    cache.clear()
+    user = baker.make(User)
+    OverturePlace.objects.bulk_create(
+        [
+            OverturePlace(
+                gers_id=f"ov-{i}",
+                name=f"Lugar {i}",
+                name_normalized=f"lugar {i}",
+                lat=-3.130 + (i % 15) * 0.0004,
+                lng=-60.023 + (i // 15) * 0.0004,
+                categories="|catering.restaurant|",
+                confidence=0.9,
+                release="r1",
+            )
+            for i in range(150)
+        ]
+    )
+    monkeypatch.setattr(
+        "discovery.services.get_place_source", lambda: StubPlaceSource([])
+    )
+    res = _auth_client(user).get("/api/discovery/?bbox=-3.15,-60.05,-3.10,-60.00")
+    assert AREA_PAGE_SIZE == 200
+    assert len(res.json()["places"]) == 150
+
+
+@pytest.mark.django_db
+class TestSemanticSearch:
+    BBOX = "-3.15,-60.05,-3.10,-60.00"
+    VEC = [0.1] * 384
+
+    @staticmethod
+    def _overture(gers_id, name, lat, lng, cats):
+        from discovery.category_map import normalize_text
+        from discovery.models import OverturePlace
+
+        OverturePlace.objects.create(
+            gers_id=gers_id,
+            name=name,
+            name_normalized=normalize_text(name),
+            lat=lat,
+            lng=lng,
+            categories=cats,
+            confidence=0.9,
+            release="r1",
+        )
+
+    @staticmethod
+    def _cand(ext_id, name, lat=-3.1300, lng=-60.0230):
+        return Candidate(
+            external_source="overture",
+            external_id=ext_id,
+            name=name,
+            lat=lat,
+            lng=lng,
+            categories=("catering",),
+        )
+
+    @pytest.fixture
+    def semantic(self, monkeypatch, settings):
+        """Embedder + vector search stubs; returns call log."""
+        settings.DISCOVERY_SEMANTIC_ENABLED = True
+        calls = {"embed": 0, "results": []}
+
+        def fake_embed(text):
+            calls["embed"] += 1
+            return self.VEC
+
+        monkeypatch.setattr("discovery.services.embed_query", fake_embed)
+        monkeypatch.setattr(
+            "discovery.sources.overture.OvertureSource.semantic_search",
+            lambda self_, bbox, vector, **kw: list(calls["results"]),
+        )
+        return calls
+
+    def _search(self, user, q):
+        res = _auth_client(user).get(f"/api/discovery/search/?q={q}&bbox={self.BBOX}")
+        assert res.status_code == 200
+        return [p["external_id"] for p in res.json()["around"]]
+
+    def test_dictionary_hits_come_before_semantic_even_if_farther(
+        self, monkeypatch, semantic
+    ):
+        cache.clear()
+        user = baker.make(User)
+        self._overture(
+            "ov-sorv", "Sorveteria Glacial", -3.1390, -60.0230, "|catering.ice_cream|"
+        )
+        semantic["results"] = [self._cand("ov-near", "Doces da Praça", -3.1300)]
+        monkeypatch.setattr(
+            "discovery.services.get_place_source", lambda: StubPlaceSource([])
+        )
+        assert self._search(user, "sorvete") == ["ov-sorv", "ov-near"]
+
+    def test_semantic_hits_added_when_dictionary_misses(self, monkeypatch, semantic):
+        cache.clear()
+        user = baker.make(User)
+        semantic["results"] = [self._cand("ov-acai", "Açaí na Praça")]
+        monkeypatch.setattr(
+            "discovery.services.get_place_source", lambda: StubPlaceSource([])
+        )
+        assert self._search(user, "açaí") == ["ov-acai"]
+
+    def test_diet_query_never_calls_embedder(self, monkeypatch, semantic):
+        cache.clear()
+        user = baker.make(User)
+        stub = StubPlaceSource(_make_candidates())
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+        self._search(user, "vegano")
+        assert semantic["embed"] == 0
+        assert stub.search_calls >= 1  # Geoapify with diet conditions, as before
+
+    def test_geoapify_still_called_when_only_semantic_hits(self, monkeypatch, semantic):
+        cache.clear()
+        user = baker.make(User)
+        semantic["results"] = [self._cand("ov-sim", "Churrascaria Parecida")]
+        stub = StubPlaceSource(_make_candidates())
+        monkeypatch.setattr("discovery.services.get_place_source", lambda: stub)
+        ids = self._search(user, "churrascaria norte")
+        assert stub.search_calls >= 1
+        assert ids.index("g-1") < ids.index("ov-sim")
+
+    def test_embedder_unavailable_returns_tier1_only(self, monkeypatch, semantic):
+        cache.clear()
+        user = baker.make(User)
+        self._overture(
+            "ov-teatro", "Teatro Amazonas", -3.1300, -60.0230, "|entertainment.culture|"
+        )
+        monkeypatch.setattr("discovery.services.embed_query", lambda text: None)
+        semantic["results"] = [self._cand("never", "Nunca")]
+        monkeypatch.setattr(
+            "discovery.services.get_place_source", lambda: StubPlaceSource([])
+        )
+        assert self._search(user, "teatro amazonas") == ["ov-teatro"]
+
+    def test_semantic_duplicates_of_tier1_are_dropped(self, monkeypatch, semantic):
+        cache.clear()
+        user = baker.make(User)
+        self._overture(
+            "ov-teatro", "Teatro Amazonas", -3.1300, -60.0230, "|entertainment.culture|"
+        )
+        semantic["results"] = [
+            self._cand("ov-teatro", "Teatro Amazonas"),
+            self._cand("ov-other", "Centro Cultural", -3.1310),
+        ]
+        monkeypatch.setattr(
+            "discovery.services.get_place_source", lambda: StubPlaceSource([])
+        )
+        assert self._search(user, "teatro amazonas") == ["ov-teatro", "ov-other"]
+
+    def test_semantic_off_by_default(self, monkeypatch, settings):
+        cache.clear()
+        user = baker.make(User)
+        settings.DISCOVERY_SEMANTIC_ENABLED = False
+        called = []
+        monkeypatch.setattr(
+            "discovery.services.embed_query", lambda text: called.append(text)
+        )
+        monkeypatch.setattr(
+            "discovery.services.get_place_source", lambda: StubPlaceSource([])
+        )
+        self._search(user, "açaí")
+        assert called == []
+
+
+@pytest.mark.django_db
+def test_semantic_db_error_falls_back_to_tier1(monkeypatch, settings):
+    """A pgvector/DB failure in the semantic tier must never turn into a 500."""
+    from django.db import DatabaseError
+
+    from discovery.category_map import normalize_text
+    from discovery.models import OverturePlace
+
+    cache.clear()
+    user = baker.make(User)
+    settings.DISCOVERY_SEMANTIC_ENABLED = True
+    OverturePlace.objects.create(
+        gers_id="ov-teatro",
+        name="Teatro Amazonas",
+        name_normalized=normalize_text("Teatro Amazonas"),
+        lat=-3.13,
+        lng=-60.023,
+        categories="|entertainment.culture|",
+        confidence=0.9,
+        release="r1",
+    )
+    monkeypatch.setattr("discovery.services.embed_query", lambda text: [0.1] * 384)
+
+    def boom(*args, **kwargs):
+        raise DatabaseError("canceling statement due to statement timeout")
+
+    monkeypatch.setattr(
+        "discovery.sources.overture.OvertureSource._semantic_rows", boom
+    )
+    monkeypatch.setattr(
+        "discovery.services.get_place_source", lambda: StubPlaceSource([])
+    )
+    res = _auth_client(user).get(
+        "/api/discovery/search/?q=teatro amazonas&bbox=-3.15,-60.05,-3.10,-60.00"
+    )
+    assert res.status_code == 200
+    assert [p["external_id"] for p in res.json()["around"]] == ["ov-teatro"]

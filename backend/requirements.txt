@@ -1,4 +1,4 @@
-Django==6.0.7
+Django==6.0.8
 resend==2.30.1
 django-unfold==0.99.0
 django-simple-history==3.11.0
@@ -22,6 +22,9 @@ redis==5.0.8
 httpx==0.28.1
 celery==5.4.0
 django-celery-beat==2.9.0
+duckdb==2.0.1
+fastembed==0.9.1
+pgvector==0.5.1
 pytest==9.0.3
 pytest-django==4.12.0
 pytest-cov==6.1.0
