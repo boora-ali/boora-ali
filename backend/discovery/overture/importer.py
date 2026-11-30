@@ -7,6 +7,7 @@ import tempfile
 from datetime import timedelta
 from pathlib import Path
 
+from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 
@@ -56,6 +57,18 @@ def _reap_stale_runs(exclude_pk: int) -> None:
             cache.delete(IMPORT_LOCK_KEY)
         except Exception:  # noqa: BLE001 — lock acquisition below reports cache errors
             logger.warning("could not free stale overture import lock")
+
+
+def _trigger_embedding(release: str) -> None:
+    """Queue semantic vectors for the new release; never fails the import."""
+    if not getattr(settings, "DISCOVERY_SEMANTIC_ENABLED", False):
+        return
+    try:
+        from discovery.tasks import embed_overture_places
+
+        embed_overture_places.apply_async(queue="overture")
+    except Exception:  # noqa: BLE001 — run `manage.py embed_overture` later
+        logger.exception("overture %s: could not queue embedding", release)
 
 
 def _last_full_success() -> OvertureImport | None:
@@ -137,7 +150,9 @@ def run_import(
 
             loaded = load_release(out, release)
         logger.info("overture import %s: %s rows (full=%s)", release, loaded, full)
-        return _finish(rec, OvertureImport.Status.SUCCESS, row_count=loaded)
+        _finish(rec, OvertureImport.Status.SUCCESS, row_count=loaded)
+        _trigger_embedding(release)
+        return rec
     except Exception as exc:  # noqa: BLE001 — any failure keeps the live table
         logger.exception("overture import %s failed", release)
         return _finish(rec, OvertureImport.Status.FAILED, error=str(exc)[:2000])

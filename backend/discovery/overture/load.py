@@ -10,6 +10,7 @@ import duckdb
 from django.db import connection, transaction
 
 from discovery.category_map import normalize_text
+from discovery.embedding.model import place_embedding_text, text_hash
 from discovery.models import OverturePlace
 from discovery.overture.categories import encode_categories, to_geoapify_categories
 
@@ -50,6 +51,7 @@ DB_COLUMNS = (
     "website",
     "confidence",
     "release",
+    "embed_hash",
 )
 
 
@@ -86,6 +88,13 @@ def _iter_rows(parquet_path: Path, release: str, batch_size: int) -> Iterator[tu
                     _clip("website", r["website"]),
                     float(r["confidence"]),
                     _clip("release", release),
+                    text_hash(
+                        place_embedding_text(
+                            r["name"] or "",
+                            r["overture_category"] or r["basic_category"] or "",
+                            r["locality"] or "",
+                        )
+                    ),
                 )
     finally:
         con.close()
