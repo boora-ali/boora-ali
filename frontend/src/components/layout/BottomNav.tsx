@@ -15,10 +15,10 @@ export function BottomNav() {
 
   return (
     <nav
-      aria-label="Primary navigation"
-      className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-foreground bg-surface"
+      aria-label="Mobile navigation"
+      className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-foreground bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <div className="mx-auto grid max-w-5xl grid-cols-4">
+      <div className="grid grid-cols-4">
         {NAV_ITEMS.map(({ to, labelKey, Icon }) => {
           const active =
             to === "/places"
@@ -30,7 +30,7 @@ export function BottomNav() {
               key={to}
               to={to}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-1 border-r-[2px] border-foreground/15 py-2.5 text-[11px] font-black uppercase tracking-wide last:border-r-0 transition ${
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 border-r-2 border-foreground/15 px-1 py-2 text-[11px] font-black uppercase tracking-wide last:border-r-0 transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ${
                 active
                   ? "bg-primary text-primary-foreground"
                   : "text-text hover:bg-background"

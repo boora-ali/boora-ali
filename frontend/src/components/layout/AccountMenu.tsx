@@ -7,7 +7,7 @@ import { LanguageToggle } from "../ui/LanguageToggle";
 import { DarkModeToggle } from "../ui/DarkModeToggle";
 import { NotificationBell } from "./NotificationBell";
 
-export function AccountMenu() {
+export function AccountMenu({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -25,10 +25,13 @@ export function AccountMenu() {
     return () => window.removeEventListener("mousedown", onClick);
   }, [open]);
 
-  if (pathname === "/account") return null;
+  if (!embedded && pathname === "/account") return null;
 
   return (
-    <div ref={menuRef} className="fixed right-4 top-4 z-40">
+    <div
+      ref={menuRef}
+      className={embedded ? "relative z-40 shrink-0" : "fixed right-4 top-4 z-40"}
+    >
       <div className="inline-flex items-center border-[3px] border-foreground bg-surface shadow-[3px_3px_0_var(--color-shadow)]">
         <NotificationBell />
         <span className="h-6 w-px shrink-0 bg-border/60" aria-hidden="true" />
@@ -58,7 +61,11 @@ export function AccountMenu() {
       </div>
 
       {open && (
-        <div className="mt-2 w-72 border-[3px] border-foreground bg-surface p-3 shadow-[6px_6px_0_var(--color-shadow)]">
+        <div
+          className={`mt-2 w-72 border-[3px] border-foreground bg-surface p-3 shadow-[6px_6px_0_var(--color-shadow)] ${
+            embedded ? "absolute right-0 top-full" : ""
+          }`}
+        >
           <div className="flex items-center gap-3 border-b-[3px] border-foreground pb-3">
             <ImageWithSpinner
               src={user?.profile_photo_url || undefined}

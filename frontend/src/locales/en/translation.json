@@ -88,7 +88,8 @@
       "closePlace": "Close selected place",
       "zoomIn": "Zoom map in",
       "zoomOut": "Zoom map out",
-      "empty": "No places have a saved location."
+      "empty": "No places have a saved location.",
+      "webglUnavailable": "Map unavailable on this device (WebGL2 is not supported)."
     },
     "empty": {
       "title": "No places yet",

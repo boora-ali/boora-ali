@@ -36,6 +36,7 @@ vi.mock("maplibre-gl", () => {
     Popup: MockPopup,
     AttributionControl: MockAttributionControl,
     LngLatBounds: MockLngLatBounds,
+    setWorkerUrl() {},
   };
   return { default: maplibre, ...maplibre };
 });

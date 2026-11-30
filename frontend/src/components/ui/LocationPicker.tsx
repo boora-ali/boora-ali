@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { useTranslation } from "react-i18next";
+import { maplibregl } from "../../lib/maplibre";
 import { LocateFixed, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -45,6 +45,7 @@ export function LocationPicker({
   onChange,
   onUseLocation,
 }: Props) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
@@ -53,7 +54,7 @@ export function LocationPicker({
 
   const [locating, setLocating] = useState(false);
   const [geolocationError, setGeolocationError] = useState("");
-  const [mapError] = useState(false);
+  const [mapError, setMapError] = useState(false);
 
   const lat = latitude ? parseFloat(latitude) : null;
   const lng = longitude ? parseFloat(longitude) : null;
@@ -65,18 +66,29 @@ export function LocationPicker({
     const initCenter: [number, number] =
       hasCoords ? [lng!, lat!] : DEFAULT_CENTER;
 
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: MAP_STYLE,
-      center: initCenter,
-      zoom: 15,
-      attributionControl: false,
-      transformRequest: (url) => ({
-        url: url.startsWith(TILES_ORIGIN)
-          ? `${window.location.origin}/_tiles${url.slice(TILES_ORIGIN.length)}`
-          : url,
-      }),
-    });
+    let cancelled = false;
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: containerRef.current,
+        style: MAP_STYLE,
+        center: initCenter,
+        zoom: 15,
+        attributionControl: false,
+        transformRequest: (url) => ({
+          url: url.startsWith(TILES_ORIGIN)
+            ? `${window.location.origin}/_tiles${url.slice(TILES_ORIGIN.length)}`
+            : url,
+        }),
+      });
+    } catch {
+      queueMicrotask(() => {
+        if (!cancelled) setMapError(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
 
     map.addControl(
       new maplibregl.AttributionControl({ compact: true }),
@@ -133,6 +145,7 @@ export function LocationPicker({
     mapRef.current = map;
 
     return () => {
+      cancelled = true;
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
@@ -277,8 +290,8 @@ export function LocationPicker({
 
       <div className="relative h-64 w-full overflow-hidden rounded-xl border border-border">
         {mapError ? (
-          <div className="flex h-full items-center justify-center text-sm text-muted">
-            Mapa indisponível neste dispositivo
+          <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted">
+            {t("places.map.webglUnavailable")}
           </div>
         ) : (
           <div ref={containerRef} className="h-full w-full" />
