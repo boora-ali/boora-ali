@@ -133,6 +133,7 @@ describe("Discovery frontend components", () => {
 
     // Attribution must be visible
     expect(screen.getByText(/Powered by Geoapify/i)).toBeInTheDocument();
+    expect(screen.getByText(/© Overture Maps Foundation/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /search this area/i })).not.toBeInTheDocument();
 
     // Simulate user panning the map
