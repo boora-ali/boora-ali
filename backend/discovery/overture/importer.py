@@ -49,14 +49,29 @@ def run_import(
     force: bool = False,
     bbox: BBox | None = None,
     source_glob: str | None = None,
+    allow_partial: bool = False,
 ) -> OvertureImport:
     release = release or latest_release()
     full = bbox is None
     rec = OvertureImport.objects.create(release=release, full=full)
 
-    already = OvertureImport.objects.filter(
-        release=release, status=OvertureImport.Status.SUCCESS, full=True
-    ).exists()
+    if not full and not allow_partial:
+        # load_release replaces the whole table: a bbox run would wipe Brazil.
+        return _finish(
+            rec,
+            OvertureImport.Status.FAILED,
+            error="partial (bbox) import replaces the whole table; "
+            "pass allow_partial=True (--partial) only on dev",
+        )
+
+    # Skip only when the table currently holds this release in full: the most
+    # recent successful load must be a full load of the same release.
+    last_ok = (
+        OvertureImport.objects.filter(status=OvertureImport.Status.SUCCESS)
+        .order_by("-finished_at", "-started_at")
+        .first()
+    )
+    already = last_ok is not None and last_ok.full and last_ok.release == release
     if already and full and not force:
         return _finish(rec, OvertureImport.Status.SKIPPED, error="already imported")
 

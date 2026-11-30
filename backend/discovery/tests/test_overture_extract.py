@@ -77,3 +77,22 @@ def test_s3_connection_ignores_ambient_aws_credentials(monkeypatch):
         assert key_id in ("", None)
     finally:
         con.close()
+
+
+def test_extract_excludes_osm_in_any_source_position(tmp_path):
+    """ODbL: drop a record if OpenStreetMap is any of its sources, not just the first."""
+    src = tmp_path / "multi.parquet"
+    duckdb.sql(
+        "COPY (SELECT 'mixed' AS id, {'primary': 'Bar Misto'} AS names, "
+        "0.9::DOUBLE AS confidence, 'bar' AS basic_category, "
+        "{'primary': 'bar'} AS taxonomy, "
+        "[{'freeform': 'Rua', 'locality': 'Manaus', 'region': 'AM', 'country': 'BR'}]"
+        " AS addresses, "
+        "[{'dataset': 'meta'}, {'dataset': 'OpenStreetMap'}] AS sources, "
+        "NULL::VARCHAR AS operating_status, []::VARCHAR[] AS phones, "
+        "[]::VARCHAR[] AS websites, "
+        "{'xmin': -60.02::DOUBLE, 'ymin': -3.13::DOUBLE} AS bbox) "
+        f"TO '{src}' (FORMAT parquet)"
+    )
+    out = tmp_path / "out.parquet"
+    assert extract_places("test", out, source_glob=str(src)) == 0

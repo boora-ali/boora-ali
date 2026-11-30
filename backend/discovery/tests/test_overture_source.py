@@ -86,3 +86,19 @@ def test_merge_cross_source_drops_near_duplicates_keeps_primary():
     ]
     merged = merge_cross_source(primary, secondary)
     assert [c.external_id for c in merged] == ["teatro", "g-x"]
+
+
+@pytest.mark.django_db
+def test_huge_viewport_is_clamped_around_its_center():
+    """Zoomed out to all of Brazil: query only ~22 km around the center, never ~1M rows."""
+    from discovery.sources.overture import MAX_QUERY_SPAN_DEG
+
+    make_place("centro", "Perto do Centro", -14.25, -52.00, "|catering.bar|")
+    make_place("borda", "Longe na Borda", -3.13, -60.02, "|catering.bar|")
+    brazil = BBox(
+        south=-33.8, west=-74.0, north=5.3, east=-30.0
+    )  # center ≈ -14.25, -52
+
+    ids = [c.external_id for c in OvertureSource().search_name(brazil, "")]
+    assert ids == ["centro"]
+    assert MAX_QUERY_SPAN_DEG == 0.2

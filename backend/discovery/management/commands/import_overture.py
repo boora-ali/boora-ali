@@ -21,6 +21,11 @@ class Command(BaseCommand):
             "--force", action="store_true", help="Reimporta mesmo se já importada"
         )
         parser.add_argument(
+            "--partial",
+            action="store_true",
+            help="Permite --bbox: SUBSTITUI a tabela inteira pelo recorte (só dev)",
+        )
+        parser.add_argument(
             "--bbox",
             help=(
                 "Recorte S,W,N,E, use --bbox=S,W,N,E (import parcial, ex. dev); "
@@ -30,9 +35,15 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         bbox = _parse_bbox(options["bbox"]) if options.get("bbox") else None
-        rec = run_import(
-            release=options.get("release"), force=options["force"], bbox=bbox
-        )
+        if bbox is not None and not options["partial"]:
+            raise CommandError(
+                "--bbox substitui a tabela inteira pelo recorte; "
+                "use junto com --partial (somente em dev)"
+            )
+        kwargs = {"release": options.get("release"), "force": options["force"]}
+        if bbox is not None:
+            kwargs.update(bbox=bbox, allow_partial=True)
+        rec = run_import(**kwargs)
         msg = (
             f"Overture {rec.release}: {rec.status} ({rec.row_count} linhas) {rec.error}"
         )

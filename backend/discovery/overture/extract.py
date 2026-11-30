@@ -117,7 +117,10 @@ def extract_places(
               AND confidence >= {MIN_CONFIDENCE}
               AND basic_category IN ({_sql_list(OVERTURE_ALLOWLIST)})
               AND coalesce(operating_status, '') NOT ILIKE '%closed%'
-              AND coalesce(sources[1].dataset, '') NOT ILIKE '%openstreetmap%'
+              AND len(list_filter(
+                    coalesce(sources, []),
+                    lambda s: coalesce(s.dataset, '') ILIKE '%openstreetmap%'
+                  )) = 0
               AND names.primary IS NOT NULL
         """
         con.execute(f"COPY ({query}) TO '{out}' (FORMAT parquet)")

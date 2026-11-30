@@ -16,6 +16,21 @@ OVERTURE_PAGE_SIZE = 60
 # Pull more rows than needed (by confidence) before sorting by distance.
 _OVERFETCH = 3
 _METERS_PER_DEG_LAT = 111_320.0
+# Discovery is "near me": a zoomed-out viewport (a state, all of Brazil) is
+# clamped to ~22 km around its center so a request never scans ~1M rows.
+MAX_QUERY_SPAN_DEG = 0.2
+
+
+def _clamp(bbox: BBox) -> BBox:
+    half = MAX_QUERY_SPAN_DEG / 2.0
+    lat_c = (bbox.south + bbox.north) / 2.0
+    lng_c = (bbox.west + bbox.east) / 2.0
+    return BBox(
+        south=max(bbox.south, lat_c - half),
+        west=max(bbox.west, lng_c - half),
+        north=min(bbox.north, lat_c + half),
+        east=min(bbox.east, lng_c + half),
+    )
 
 
 def _category_q(categories: tuple[str, ...]) -> Q:
@@ -29,6 +44,7 @@ class OvertureSource(PlaceSource):
     source_name = "overture"
 
     def _query(self, bbox: BBox, categories: tuple[str, ...], text: str = ""):
+        bbox = _clamp(bbox)
         qs = OverturePlace.objects.filter(
             lat__range=(bbox.south, bbox.north),
             lng__range=(bbox.west, bbox.east),
