@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import * as maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { maplibregl } from "../../lib/maplibre";
 import { LocateFixed, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
