@@ -188,3 +188,32 @@ def test_command_default_enqueues(monkeypatch):
     )
     call_command("embed_overture")
     assert queued == [{"queue": "overture"}]
+
+
+@pytest.mark.django_db
+def test_first_load_on_blank_hash_rows_is_not_redone_after_next_import():
+    """Rows imported before embed_hash existed have it blank: the vector must be
+    stored under the real text hash (and the row backfilled), so the next weekly
+    load — which writes real hashes — does not re-embed everything."""
+    p = OverturePlace.objects.create(
+        gers_id="old",
+        name="Bar Velho",
+        name_normalized="bar velho",
+        lat=-3.13,
+        lng=-60.02,
+        overture_category="bar",
+        locality="Manaus",
+        confidence=0.9,
+        release="r1",
+        embed_hash="",
+    )
+    real = text_hash(place_embedding_text("Bar Velho", "bar", "Manaus"))
+
+    assert embed_batch(embed_fn=FakeEmbed()) == 1
+    assert OvertureEmbedding.objects.get(gers_id="old").text_hash == real
+    p.refresh_from_db()
+    assert p.embed_hash == real
+
+    # Next weekly load writes the real hash: nothing to redo.
+    OverturePlace.objects.filter(pk=p.pk).update(embed_hash=real)
+    assert embed_batch(embed_fn=FakeEmbed()) == 0

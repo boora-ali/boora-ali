@@ -4,20 +4,22 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import urllib.request
 
 from django.conf import settings
 from django.core.cache import cache
 
 from discovery.category_map import normalize_text
-from discovery.embedding.model import DIM, text_hash
+from discovery.embedding.model import DIM, MODEL_NAME, text_hash
 
 logger = logging.getLogger(__name__)
 QUERY_VECTOR_TTL_SECONDS = 7 * 24 * 60 * 60
 
 
 def _cache_key(norm: str) -> str:
-    return f"disc:qvec:v1:{text_hash(norm)}"
+    # Model in the key: a model change never serves stale query vectors.
+    return f"disc:qvec:v1:{text_hash(MODEL_NAME + '|' + norm)}"
 
 
 def embed_query(text: str) -> list[float] | None:
@@ -39,7 +41,8 @@ def embed_query(text: str) -> list[float] | None:
 
     req = urllib.request.Request(
         f"{url.rstrip('/')}/embed",
-        data=json.dumps({"text": norm}).encode(),
+        # Embed the raw text (accents kept, like place texts); cache by normalized.
+        data=json.dumps({"text": " ".join(text.split())}).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
@@ -50,7 +53,11 @@ def embed_query(text: str) -> list[float] | None:
     except Exception:  # noqa: BLE001 — timeout, refused, bad payload: search goes on
         logger.info("embedder unavailable; semantic tier skipped")
         return None
-    if not isinstance(vector, list) or len(vector) != DIM:
+    if (
+        not isinstance(vector, list)
+        or len(vector) != DIM
+        or not all(isinstance(v, int | float) and math.isfinite(v) for v in vector)
+    ):
         return None
 
     try:

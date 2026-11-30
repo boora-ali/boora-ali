@@ -25,11 +25,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /install /usr/local
 
 WORKDIR /app
-COPY . .
 
 # Bake the semantic-search model weights into the image (no runtime download).
+# Only model.py feeds this layer, so code changes don't re-download ~0.5 GB.
 ENV FASTEMBED_CACHE_PATH=/opt/fastembed
-RUN python -c "from discovery.embedding.model import _load_model; _load_model()"
+COPY discovery/embedding/model.py /opt/embed_model.py
+RUN python -c "import importlib.util as u; s = u.spec_from_file_location('embed_model', '/opt/embed_model.py'); m = u.module_from_spec(s); s.loader.exec_module(m); m._load_model()"
+
+COPY . .
 
 RUN groupadd -r app && useradd -r -m -d /home/app -g app app && \
     chmod +x /app/entrypoint.sh && \

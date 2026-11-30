@@ -52,6 +52,7 @@ CELERY_TASK_DEFAULT_QUEUE = os.getenv("CELERY_TASK_DEFAULT_QUEUE", "default")
 # Heavy weekly import runs on its own worker (celery-import, -c 1, 4 GB).
 CELERY_TASK_ROUTES = {
     "discovery.tasks.import_overture_places": {"queue": "overture"},
+    "discovery.tasks.embed_overture_places": {"queue": "overture"},
 }
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]

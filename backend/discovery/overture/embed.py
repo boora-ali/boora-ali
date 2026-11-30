@@ -10,7 +10,12 @@ from collections.abc import Callable
 
 from django.db.models import Exists, OuterRef
 
-from discovery.embedding.model import MODEL_NAME, embed_texts, place_embedding_text
+from discovery.embedding.model import (
+    MODEL_NAME,
+    embed_texts,
+    place_embedding_text,
+    text_hash,
+)
 from discovery.models import OvertureEmbedding, OverturePlace
 
 EMBED_BATCH_SIZE = 20_000
@@ -38,6 +43,7 @@ def embed_batch(
             "basic_category",
             "locality",
             "embed_hash",
+            "pk",
         )[:limit]
     )
     if not places:
@@ -49,15 +55,24 @@ def embed_batch(
         for p in places
     ]
     vectors = (embed_fn or embed_texts)(texts)
+    # Hash from the text itself: rows loaded before embed_hash existed have it
+    # blank — store the real hash and backfill the row, so the next weekly load
+    # (which writes real hashes) does not re-embed everything.
+    hashes = [text_hash(t) for t in texts]
+    stale_rows = [p for p, h in zip(places, hashes, strict=True) if p.embed_hash != h]
+    for p, h in zip(places, hashes, strict=True):
+        p.embed_hash = h
+    if stale_rows:
+        OverturePlace.objects.bulk_update(stale_rows, ["embed_hash"], batch_size=1000)
     OvertureEmbedding.objects.bulk_create(
         [
             OvertureEmbedding(
                 gers_id=p.gers_id,
-                text_hash=p.embed_hash,
+                text_hash=h,
                 model=MODEL_NAME,
                 embedding=vec,
             )
-            for p, vec in zip(places, vectors, strict=True)
+            for p, h, vec in zip(places, hashes, vectors, strict=True)
         ],
         update_conflicts=True,
         unique_fields=["gers_id"],

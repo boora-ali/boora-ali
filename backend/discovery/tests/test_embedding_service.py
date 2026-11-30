@@ -96,3 +96,32 @@ def test_client_disabled_never_calls(serve, settings):
     settings.EMBEDDER_URL = serve(model)
     assert client.embed_query("pizza") is None
     assert model.calls == 0
+
+
+def test_client_rejects_non_finite_vectors(serve, enabled):
+    def bad(texts):
+        return [[float("nan")] + [0.1] * 383 for _ in texts]
+
+    enabled.EMBEDDER_URL = serve(bad)
+    assert client.embed_query("pizza") is None
+
+
+def test_client_embeds_raw_text_with_accents(serve, enabled):
+    """Places are embedded with accents; the query must be too ('açaí', not 'acai')."""
+    seen = []
+
+    def spy(texts):
+        seen.extend(texts)
+        return [[0.1] * 384 for _ in texts]
+
+    enabled.EMBEDDER_URL = serve(spy)
+    client.embed_query("  Açaí  ")
+    assert seen == ["Açaí"]
+
+
+def test_cache_key_includes_model():
+    from discovery.embedding.model import MODEL_NAME, text_hash
+
+    assert (
+        client._cache_key("acai") == f"disc:qvec:v1:{text_hash(MODEL_NAME + '|acai')}"
+    )

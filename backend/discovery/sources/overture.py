@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 import math
 
-from django.db import connection
+from django.db import DatabaseError, connection, transaction
 from django.db.models import Q
 
 from discovery.category_map import normalize_text
@@ -18,6 +19,10 @@ OVERTURE_PAGE_SIZE = 60
 # Pull more rows than needed (by confidence) before sorting by distance.
 _OVERFETCH = 3
 _METERS_PER_DEG_LAT = 111_320.0
+# Semantic tier must not eat the ~300 ms search budget.
+SEMANTIC_STATEMENT_TIMEOUT_MS = 120
+
+logger = logging.getLogger(__name__)
 # Discovery is "near me": a zoomed-out viewport (a state, all of Brazil) is
 # clamped to ~22 km around its center so a request never scans ~1M rows.
 MAX_QUERY_SPAN_DEG = 0.2
@@ -126,33 +131,49 @@ class OvertureSource(PlaceSource):
         """Places in the (clamped) area whose embedding is closest to `vector`.
 
         Exact cosine scan inside the area — no ANN index, so far-away look-alikes
-        can never crowd out local results. Postgres + pgvector only.
+        can never crowd out local results. Postgres + pgvector only. Any DB error
+        or the statement timeout yields [] (search falls back to tier 1).
         """
         if connection.vendor != "postgresql" or not vector:
             return []
-        box = _clamp(bbox)
+        try:
+            rows = self._semantic_rows(_clamp(bbox), vector, limit, min_similarity)
+        except DatabaseError:
+            logger.warning("semantic search failed; tier 2 skipped", exc_info=True)
+            return []
+        return [row.to_candidate() for row in rows]
+
+    def _semantic_rows(
+        self, box: BBox, vector: list[float], limit: int, min_similarity: float
+    ) -> list[OverturePlace]:
         place_t = OverturePlace._meta.db_table
         emb_t = OvertureEmbedding._meta.db_table
-        literal = "[" + ",".join(f"{v:.6f}" for v in vector) + "]"
+        literal = "[" + ",".join(f"{float(v):.6f}" for v in vector) + "]"
+        timeout_ms = int(SEMANTIC_STATEMENT_TIMEOUT_MS)
+        # Distance computed once in the subquery, filtered/ordered outside.
         sql = f"""
-            SELECT p.*
-            FROM {place_t} p
-            JOIN {emb_t} e ON e.gers_id = p.gers_id AND e.model = %s
-            WHERE p.lat BETWEEN %s AND %s
-              AND p.lng BETWEEN %s AND %s
-              AND (e.embedding <=> %s::halfvec) <= %s
-            ORDER BY e.embedding <=> %s::halfvec
+            SELECT * FROM (
+                SELECT p.*, (e.embedding <=> %s::halfvec) AS distance
+                FROM {place_t} p
+                JOIN {emb_t} e ON e.gers_id = p.gers_id AND e.model = %s
+                WHERE p.lat BETWEEN %s AND %s
+                  AND p.lng BETWEEN %s AND %s
+            ) scored
+            WHERE scored.distance <= %s
+            ORDER BY scored.distance
             LIMIT %s
         """  # noqa: S608 — table names are model constants
         params = [
+            literal,
             MODEL_NAME,
             box.south,
             box.north,
             box.west,
             box.east,
-            literal,
             1.0 - min_similarity,
-            literal,
             limit,
         ]
-        return [row.to_candidate() for row in OverturePlace.objects.raw(sql, params)]
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                cur.execute(f"SET LOCAL statement_timeout = {timeout_ms}")
+            return list(OverturePlace.objects.raw(sql, params))

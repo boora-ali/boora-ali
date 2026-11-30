@@ -751,3 +751,42 @@ class TestSemanticSearch:
         )
         self._search(user, "açaí")
         assert called == []
+
+
+@pytest.mark.django_db
+def test_semantic_db_error_falls_back_to_tier1(monkeypatch, settings):
+    """A pgvector/DB failure in the semantic tier must never turn into a 500."""
+    from django.db import DatabaseError
+
+    from discovery.category_map import normalize_text
+    from discovery.models import OverturePlace
+
+    cache.clear()
+    user = baker.make(User)
+    settings.DISCOVERY_SEMANTIC_ENABLED = True
+    OverturePlace.objects.create(
+        gers_id="ov-teatro",
+        name="Teatro Amazonas",
+        name_normalized=normalize_text("Teatro Amazonas"),
+        lat=-3.13,
+        lng=-60.023,
+        categories="|entertainment.culture|",
+        confidence=0.9,
+        release="r1",
+    )
+    monkeypatch.setattr("discovery.services.embed_query", lambda text: [0.1] * 384)
+
+    def boom(*args, **kwargs):
+        raise DatabaseError("canceling statement due to statement timeout")
+
+    monkeypatch.setattr(
+        "discovery.sources.overture.OvertureSource._semantic_rows", boom
+    )
+    monkeypatch.setattr(
+        "discovery.services.get_place_source", lambda: StubPlaceSource([])
+    )
+    res = _auth_client(user).get(
+        "/api/discovery/search/?q=teatro amazonas&bbox=-3.15,-60.05,-3.10,-60.00"
+    )
+    assert res.status_code == 200
+    assert [p["external_id"] for p in res.json()["around"]] == ["ov-teatro"]

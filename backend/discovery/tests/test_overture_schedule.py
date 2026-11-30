@@ -48,3 +48,8 @@ def test_sync_all_includes_overture():
 def test_task_routed_to_overture_queue():
     route = settings.CELERY_TASK_ROUTES["discovery.tasks.import_overture_places"]
     assert route == {"queue": "overture"}
+
+
+def test_embed_task_routed_to_overture_queue():
+    route = settings.CELERY_TASK_ROUTES["discovery.tasks.embed_overture_places"]
+    assert route == {"queue": "overture"}
