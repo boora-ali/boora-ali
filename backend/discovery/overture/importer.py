@@ -1,0 +1,101 @@
+"""Weekly Overture import: release check → lock → extract → sanity → load."""
+
+from __future__ import annotations
+
+import logging
+import tempfile
+from pathlib import Path
+
+from django.core.cache import cache
+from django.utils import timezone
+
+from discovery.models import OvertureImport
+from discovery.overture.extract import extract_places, latest_release
+from discovery.overture.load import load_release
+from discovery.sources.base import BBox
+
+logger = logging.getLogger(__name__)
+
+IMPORT_LOCK_KEY = "disc:overture:import-lock"
+IMPORT_LOCK_TTL_SECONDS = 3 * 60 * 60
+SANITY_MIN_RATIO = 0.8
+
+
+def _default_source_glob(release: str) -> str | None:
+    """None → read the release from the public S3 bucket."""
+    return None
+
+
+def _finish(rec: OvertureImport, status: str, **fields) -> OvertureImport:
+    rec.status = status
+    rec.finished_at = timezone.now()
+    for key, value in fields.items():
+        setattr(rec, key, value)
+    rec.save()
+    return rec
+
+
+def _last_full_success() -> OvertureImport | None:
+    return (
+        OvertureImport.objects.filter(status=OvertureImport.Status.SUCCESS, full=True)
+        .order_by("-finished_at", "-started_at")
+        .first()
+    )
+
+
+def run_import(
+    *,
+    release: str | None = None,
+    force: bool = False,
+    bbox: BBox | None = None,
+    source_glob: str | None = None,
+) -> OvertureImport:
+    release = release or latest_release()
+    full = bbox is None
+    rec = OvertureImport.objects.create(release=release, full=full)
+
+    already = OvertureImport.objects.filter(
+        release=release, status=OvertureImport.Status.SUCCESS, full=True
+    ).exists()
+    if already and full and not force:
+        return _finish(rec, OvertureImport.Status.SKIPPED, error="already imported")
+
+    try:
+        acquired = cache.add(IMPORT_LOCK_KEY, 1, timeout=IMPORT_LOCK_TTL_SECONDS)
+    except Exception as exc:  # noqa: BLE001 — cache down: fail, never stay "running"
+        logger.exception("overture import %s: cannot take lock", release)
+        return _finish(rec, OvertureImport.Status.FAILED, error=f"lock: {exc}")
+    if not acquired:
+        return _finish(rec, OvertureImport.Status.SKIPPED, error="locked")
+
+    try:
+        previous = _last_full_success()
+        src = source_glob if source_glob is not None else _default_source_glob(release)
+        with tempfile.TemporaryDirectory(prefix="overture-") as tmp:
+            out = Path(tmp) / "places.parquet"
+            extract_kwargs = {"source_glob": src, "temp_dir": Path(tmp)}
+            if bbox is not None:
+                extract_kwargs["bbox"] = bbox
+            count = extract_places(release, out, **extract_kwargs)
+
+            if full and previous and previous.row_count:
+                floor = int(previous.row_count * SANITY_MIN_RATIO)
+                if count < floor:
+                    return _finish(
+                        rec,
+                        OvertureImport.Status.FAILED,
+                        row_count=count,
+                        error=(
+                            f"sanity: {count} rows < {floor} "
+                            f"(80% of {previous.row_count} from {previous.release})"
+                        ),
+                    )
+
+            loaded = load_release(out, release)
+        logger.info("overture import %s: %s rows (full=%s)", release, loaded, full)
+        return _finish(rec, OvertureImport.Status.SUCCESS, row_count=loaded)
+    except Exception as exc:  # noqa: BLE001 — any failure keeps the live table
+        logger.exception("overture import %s failed", release)
+        return _finish(rec, OvertureImport.Status.FAILED, error=str(exc)[:2000])
+    finally:
+        cache.delete(IMPORT_LOCK_KEY)
