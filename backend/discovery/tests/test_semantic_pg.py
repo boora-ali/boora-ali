@@ -70,3 +70,10 @@ def test_semantic_search_is_noop_on_sqlite(settings):
     if connection.vendor == "postgresql":
         pytest.skip("SQLite-only behaviour")
     assert OvertureSource().semantic_search(AREA, unit(1, 0)) == []
+
+
+def test_semantic_sql_table_names_match_models():
+    from discovery.sources.overture import _SEMANTIC_SQL
+
+    assert f"FROM {OverturePlace._meta.db_table} p" in _SEMANTIC_SQL
+    assert f"JOIN {OvertureEmbedding._meta.db_table} e" in _SEMANTIC_SQL

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import urllib.parse
 import urllib.request
 
 from django.conf import settings
@@ -27,6 +28,10 @@ def embed_query(text: str) -> list[float] | None:
     url = getattr(settings, "EMBEDDER_URL", "")
     if not getattr(settings, "DISCOVERY_SEMANTIC_ENABLED", False) or not url:
         return None
+    if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+        # Never let a misconfigured URL read local files (file://) etc.
+        logger.warning("EMBEDDER_URL must be http(s); semantic tier disabled")
+        return None
     norm = normalize_text(text)
     if not norm:
         return None
@@ -48,7 +53,8 @@ def embed_query(text: str) -> list[float] | None:
     )
     try:
         timeout = float(getattr(settings, "EMBEDDER_TIMEOUT_SECONDS", 0.15))
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+        # Scheme restricted to http(s) above.
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 # nosec B310
             vector = json.loads(resp.read())["vector"]
     except Exception:  # noqa: BLE001 — timeout, refused, bad payload: search goes on
         logger.info("embedder unavailable; semantic tier skipped")

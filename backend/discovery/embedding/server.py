@@ -71,7 +71,9 @@ def main() -> None:
     embed_fn = embed_texts
     embed_fn(["warm up"])  # load the model before accepting traffic
     port = int(os.environ.get("EMBEDDER_PORT", "8090"))
-    server = make_server("0.0.0.0", port, embed_fn=embed_fn)  # noqa: S104 — internal network
+    # Must listen on all interfaces inside its container; the compose service
+    # publishes no port, so only the internal network can reach it.
+    server = make_server("0.0.0.0", port, embed_fn=embed_fn)  # noqa: S104 # nosec B104
     logger.info("embedder listening on :%s", port)
     server.serve_forever()
 

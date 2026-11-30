@@ -30,6 +30,10 @@ _PARQUET_COLUMNS = (
     "website",
     "confidence",
 )
+# Column list is a module constant; the file path is a bound parameter.
+_SELECT_PARQUET_SQL = (
+    "SELECT " + ", ".join(_PARQUET_COLUMNS) + " FROM read_parquet(?)"  # nosec B608
+)
 _TEXT_LIMITS = {
     f.name: f.max_length
     for f in OverturePlace._meta.get_fields()
@@ -62,10 +66,9 @@ def _clip(field: str, value: str | None) -> str:
 
 
 def _iter_rows(parquet_path: Path, release: str, batch_size: int) -> Iterator[tuple]:
-    path = str(parquet_path).replace("'", "''")
     con = duckdb.connect()
     try:
-        con.execute(f"SELECT {', '.join(_PARQUET_COLUMNS)} FROM read_parquet('{path}')")
+        con.execute(_SELECT_PARQUET_SQL, [str(parquet_path)])
         while batch := con.fetchmany(batch_size):
             for rec in batch:
                 r = dict(zip(_PARQUET_COLUMNS, rec, strict=True))
@@ -121,7 +124,8 @@ def load_release(parquet_path: Path, release: str, *, batch_size: int = 50_000) 
 
     if connection.vendor == "postgresql":
         with transaction.atomic(), connection.cursor() as cur:
-            cur.execute(f"DELETE FROM {table}")  # noqa: S608
+            # `table` is OverturePlace._meta.db_table (model constant, not input).
+            cur.execute(f"DELETE FROM {table}")  # noqa: S608 # nosec B608
             copy_sql = f"COPY {table} ({', '.join(DB_COLUMNS)}) FROM STDIN"
             with cur.cursor.copy(copy_sql) as copy:
                 for row in rows:

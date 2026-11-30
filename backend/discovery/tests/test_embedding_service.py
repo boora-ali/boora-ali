@@ -125,3 +125,10 @@ def test_cache_key_includes_model():
     assert (
         client._cache_key("acai") == f"disc:qvec:v1:{text_hash(MODEL_NAME + '|acai')}"
     )
+
+
+def test_client_refuses_non_http_embedder_url(enabled, tmp_path):
+    # A local file that *looks like* a valid embedder answer must still be refused.
+    (tmp_path / "embed").write_text(json.dumps({"vector": [0.1] * 384}))
+    enabled.EMBEDDER_URL = f"file://{tmp_path}"
+    assert client.embed_query("pizza") is None

@@ -10,7 +10,7 @@ from django.db.models import Q
 
 from discovery.category_map import normalize_text
 from discovery.embedding.model import MODEL_NAME
-from discovery.models import OvertureEmbedding, OverturePlace
+from discovery.models import OverturePlace
 from discovery.overture.categories import category_filter_token
 from discovery.ranking import haversine_m
 from discovery.sources.base import BBox, Candidate, PlaceSource
@@ -23,6 +23,21 @@ _METERS_PER_DEG_LAT = 111_320.0
 SEMANTIC_STATEMENT_TIMEOUT_MS = 120
 
 logger = logging.getLogger(__name__)
+
+# Constant SQL (table names are the models' db_table; checked by a test).
+# Distance computed once in the subquery, filtered/ordered outside.
+_SEMANTIC_SQL = """
+    SELECT * FROM (
+        SELECT p.*, (e.embedding <=> %s::halfvec) AS distance
+        FROM discovery_overture_place p
+        JOIN discovery_overture_embedding e ON e.gers_id = p.gers_id AND e.model = %s
+        WHERE p.lat BETWEEN %s AND %s
+          AND p.lng BETWEEN %s AND %s
+    ) scored
+    WHERE scored.distance <= %s
+    ORDER BY scored.distance
+    LIMIT %s
+"""
 # Discovery is "near me": a zoomed-out viewport (a state, all of Brazil) is
 # clamped to ~22 km around its center so a request never scans ~1M rows.
 MAX_QUERY_SPAN_DEG = 0.2
@@ -146,23 +161,7 @@ class OvertureSource(PlaceSource):
     def _semantic_rows(
         self, box: BBox, vector: list[float], limit: int, min_similarity: float
     ) -> list[OverturePlace]:
-        place_t = OverturePlace._meta.db_table
-        emb_t = OvertureEmbedding._meta.db_table
         literal = "[" + ",".join(f"{float(v):.6f}" for v in vector) + "]"
-        timeout_ms = int(SEMANTIC_STATEMENT_TIMEOUT_MS)
-        # Distance computed once in the subquery, filtered/ordered outside.
-        sql = f"""
-            SELECT * FROM (
-                SELECT p.*, (e.embedding <=> %s::halfvec) AS distance
-                FROM {place_t} p
-                JOIN {emb_t} e ON e.gers_id = p.gers_id AND e.model = %s
-                WHERE p.lat BETWEEN %s AND %s
-                  AND p.lng BETWEEN %s AND %s
-            ) scored
-            WHERE scored.distance <= %s
-            ORDER BY scored.distance
-            LIMIT %s
-        """  # noqa: S608 — table names are model constants
         params = [
             literal,
             MODEL_NAME,
@@ -175,5 +174,9 @@ class OvertureSource(PlaceSource):
         ]
         with transaction.atomic():
             with connection.cursor() as cur:
-                cur.execute(f"SET LOCAL statement_timeout = {timeout_ms}")
-            return list(OverturePlace.objects.raw(sql, params))
+                # Transaction-local timeout, value bound as a parameter.
+                cur.execute(
+                    "SELECT set_config('statement_timeout', %s, true)",
+                    [f"{int(SEMANTIC_STATEMENT_TIMEOUT_MS)}ms"],
+                )
+            return list(OverturePlace.objects.raw(_SEMANTIC_SQL, params))

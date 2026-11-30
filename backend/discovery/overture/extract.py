@@ -32,7 +32,8 @@ class OvertureExtractError(Exception):
 def latest_release(timeout: float = 30) -> str:
     """Return the newest Overture release name (e.g. '2026-11-18.0')."""
     try:
-        with urllib.request.urlopen(RELEASE_LISTING_URL, timeout=timeout) as resp:  # noqa: S310
+        # Constant https URL (no user input): B310 scheme concern does not apply.
+        with urllib.request.urlopen(RELEASE_LISTING_URL, timeout=timeout) as resp:  # noqa: S310 # nosec B310
             body = resp.read().decode()
     except OSError as exc:
         raise OvertureExtractError(f"cannot list Overture releases: {exc}") from exc
@@ -51,8 +52,34 @@ def _s3_glob(release: str) -> str:
     return f"s3://{OVERTURE_BUCKET}/release/{release}/theme=places/type=place/*"
 
 
-def _sql_list(values) -> str:
-    return ", ".join("'" + v.replace("'", "''") + "'" for v in sorted(values))
+_EXTRACT_SQL = """
+    CREATE OR REPLACE TEMP TABLE extracted AS
+    SELECT
+        id AS gers_id,
+        names.primary AS name,
+        bbox.ymin AS lat,
+        bbox.xmin AS lng,
+        taxonomy.primary AS overture_category,
+        basic_category,
+        addresses[1].freeform AS address,
+        addresses[1].locality AS locality,
+        addresses[1].region AS region,
+        phones[1] AS phone,
+        websites[1] AS website,
+        confidence
+    FROM read_parquet($src, hive_partitioning = true)
+    WHERE bbox.xmin BETWEEN $west AND $east
+      AND bbox.ymin BETWEEN $south AND $north
+      AND addresses[1].country = 'BR'
+      AND confidence >= $min_conf
+      AND list_contains($allow, basic_category)
+      AND coalesce(operating_status, '') NOT ILIKE '%closed%'
+      AND len(list_filter(
+            coalesce(sources, []),
+            lambda s: coalesce(s.dataset, '') ILIKE '%openstreetmap%'
+          )) = 0
+      AND names.primary IS NOT NULL
+"""
 
 
 def _connect(src: str, *, temp_dir: Path | None = None) -> duckdb.DuckDBPyConnection:
@@ -101,35 +128,24 @@ def extract_places(
     except duckdb.Error as exc:
         raise OvertureExtractError(f"extract setup failed: {exc}") from exc
     try:
-        query = f"""
-            SELECT
-                id AS gers_id,
-                names.primary AS name,
-                bbox.ymin AS lat,
-                bbox.xmin AS lng,
-                taxonomy.primary AS overture_category,
-                basic_category,
-                addresses[1].freeform AS address,
-                addresses[1].locality AS locality,
-                addresses[1].region AS region,
-                phones[1] AS phone,
-                websites[1] AS website,
-                confidence
-            FROM read_parquet('{src}', hive_partitioning = 1)
-            WHERE bbox.xmin BETWEEN {bbox.west} AND {bbox.east}
-              AND bbox.ymin BETWEEN {bbox.south} AND {bbox.north}
-              AND addresses[1].country = 'BR'
-              AND confidence >= {MIN_CONFIDENCE}
-              AND basic_category IN ({_sql_list(OVERTURE_ALLOWLIST)})
-              AND coalesce(operating_status, '') NOT ILIKE '%closed%'
-              AND len(list_filter(
-                    coalesce(sources, []),
-                    lambda s: coalesce(s.dataset, '') ILIKE '%openstreetmap%'
-                  )) = 0
-              AND names.primary IS NOT NULL
-        """
-        con.execute(f"COPY ({query}) TO '{out}' (FORMAT parquet)")
-        (count,) = con.execute(f"SELECT count(*) FROM '{out}'").fetchone()
+        # All values are bound parameters; the SQL text is a constant.
+        con.execute(
+            _EXTRACT_SQL,
+            {
+                "src": src,
+                "west": bbox.west,
+                "east": bbox.east,
+                "south": bbox.south,
+                "north": bbox.north,
+                "min_conf": MIN_CONFIDENCE,
+                "allow": sorted(OVERTURE_ALLOWLIST),
+            },
+        )
+        # COPY targets can't be parameters; the path is ours (tempdir), quoted.
+        con.execute(f"COPY extracted TO '{out}' (FORMAT parquet)")
+        (count,) = con.execute(
+            "SELECT count(*) FROM read_parquet(?)", [str(out_path)]
+        ).fetchone()
         return int(count)
     except duckdb.Error as exc:
         raise OvertureExtractError(f"extract failed: {exc}") from exc
