@@ -196,3 +196,52 @@ def test_command_bbox_requires_partial_flag():
 
     with pytest.raises(CommandError, match="--partial"):
         call_command("import_overture", "--bbox=-3.2,-60.1,-3.0,-59.9")
+
+
+@pytest.mark.django_db
+def test_release_listing_failure_is_recorded(monkeypatch):
+    from discovery.overture.extract import OvertureExtractError
+
+    def down():
+        raise OvertureExtractError("cannot list Overture releases: timeout")
+
+    monkeypatch.setattr(importer, "latest_release", down)
+    rec = run_import()
+    assert rec.status == OvertureImport.Status.FAILED
+    assert rec.release == "unknown"
+    assert "cannot list" in rec.error
+
+
+@pytest.mark.django_db
+def test_invalid_release_name_is_refused():
+    rec = run_import(release="2026-11-18.0'; DROP TABLE x; --")
+    assert rec.status == OvertureImport.Status.FAILED
+    assert "invalid release" in rec.error
+
+
+@pytest.mark.django_db
+def test_stale_running_import_is_marked_failed_and_lock_freed(overture_fixture_glob):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    stale = OvertureImport.objects.create(release="r0")
+    OvertureImport.objects.filter(pk=stale.pk).update(
+        started_at=timezone.now() - timedelta(hours=2)
+    )
+    cache.set(IMPORT_LOCK_KEY, 1)  # left behind by the killed run
+
+    rec = run_import(source_glob=overture_fixture_glob)
+
+    stale.refresh_from_db()
+    assert stale.status == OvertureImport.Status.FAILED
+    assert "stale" in stale.error
+    assert rec.status == OvertureImport.Status.SUCCESS
+
+
+def test_task_has_hard_time_limit_below_lock_ttl():
+    from discovery.tasks import import_overture_places
+
+    assert import_overture_places.time_limit is not None
+    assert import_overture_places.soft_time_limit < import_overture_places.time_limit
+    assert import_overture_places.time_limit < importer.IMPORT_LOCK_TTL_SECONDS

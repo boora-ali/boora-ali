@@ -33,6 +33,11 @@ def _clamp(bbox: BBox) -> BBox:
     )
 
 
+def _whole_words(norm: str) -> str:
+    escaped = "".join(c if c.isalnum() or c == " " else f"\\{c}" for c in norm)
+    return f"(^|[^a-z0-9]){escaped}([^a-z0-9]|$)"
+
+
 def _category_q(categories: tuple[str, ...]) -> Q:
     q = Q()
     for cat in categories:
@@ -53,7 +58,11 @@ class OvertureSource(PlaceSource):
             qs = qs.filter(_category_q(categories))
         norm = normalize_text(text)
         if norm:
-            qs = qs.filter(name_normalized__contains=norm)
+            # Whole words: "bar" finds "Bar do Armando", not "Sorveteria Barbarella".
+            # Same POSIX pattern on Postgres (~*, GIN trigram-indexable) and SQLite.
+            qs = qs.filter(name_normalized__contains=norm).filter(
+                name_normalized__iregex=_whole_words(norm)
+            )
         return qs
 
     @staticmethod

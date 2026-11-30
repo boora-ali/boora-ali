@@ -43,6 +43,9 @@ DEFAULT_DISCOVERY_RADIUS_M = 2000
 # places in an area at least this big (tiny zoomed-in viewports never fall back).
 FALLBACK_MIN_RESULTS = 10
 FALLBACK_MIN_AREA_KM2 = 1.0
+# Overture is local and cheap: area discovery returns up to this many places
+# (map pins + list) instead of a single provider page.
+AREA_PAGE_SIZE = 200
 
 
 def get_place_source() -> PlaceSource:
@@ -205,7 +208,7 @@ def discover_places(
             haversine_m(center_lat, center_lng, coarse_bbox.north, coarse_bbox.east),
         )
         area_km2 = _bbox_area_km2(coarse_bbox)
-        local_candidates = local.search_name(coarse_bbox, "")
+        local_candidates = local.search_name(coarse_bbox, "", limit=AREA_PAGE_SIZE)
 
         def fetch_fallback() -> FetchResult:
             fetch = merge_fetches(
@@ -226,7 +229,10 @@ def discover_places(
         radius_m = float(DEFAULT_DISCOVERY_RADIUS_M)
         area_km2 = math.pi * (radius_m / 1000.0) ** 2
         local_candidates = local.nearby(
-            center_lat, center_lng, radius_m=DEFAULT_DISCOVERY_RADIUS_M
+            center_lat,
+            center_lng,
+            radius_m=DEFAULT_DISCOVERY_RADIUS_M,
+            limit=AREA_PAGE_SIZE,
         )
 
         def fetch_fallback() -> FetchResult:

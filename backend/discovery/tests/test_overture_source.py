@@ -102,3 +102,20 @@ def test_huge_viewport_is_clamped_around_its_center():
     ids = [c.external_id for c in OvertureSource().search_name(brazil, "")]
     assert ids == ["centro"]
     assert MAX_QUERY_SPAN_DEG == 0.2
+
+
+@pytest.mark.django_db
+def test_name_search_matches_whole_words_only():
+    make_place(
+        "barbarella", "Sorveteria Barbarella", -3.1300, -60.0230, "|catering.ice_cream|"
+    )
+    make_place("armando", "Bar do Armando", -3.1301, -60.0231, "|catering.bar|")
+    make_place(
+        "teatro", "Teatro Amazonas", -3.1302, -60.0232, "|entertainment.culture|"
+    )
+    src = OvertureSource()
+    assert [c.external_id for c in src.search_name(AREA, "bar")] == ["armando"]
+    assert [c.external_id for c in src.search_name(AREA, "Teatro Amazonas")] == [
+        "teatro"
+    ]
+    assert src.search_name(AREA, "teat") == []

@@ -4,20 +4,26 @@ from __future__ import annotations
 
 import logging
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.cache import cache
 from django.utils import timezone
 
 from discovery.models import OvertureImport
-from discovery.overture.extract import extract_places, latest_release
+from discovery.overture.extract import (
+    OvertureExtractError,
+    extract_places,
+    latest_release,
+)
 from discovery.overture.load import load_release
 from discovery.sources.base import BBox
 
 logger = logging.getLogger(__name__)
 
 IMPORT_LOCK_KEY = "disc:overture:import-lock"
-IMPORT_LOCK_TTL_SECONDS = 3 * 60 * 60
+# Longer than the task's hard time_limit (40 min); a dead run frees it soon.
+IMPORT_LOCK_TTL_SECONDS = 45 * 60
 SANITY_MIN_RATIO = 0.8
 
 
@@ -33,6 +39,23 @@ def _finish(rec: OvertureImport, status: str, **fields) -> OvertureImport:
         setattr(rec, key, value)
     rec.save()
     return rec
+
+
+def _reap_stale_runs(exclude_pk: int) -> None:
+    """A run killed by OOM/hard limit stays 'running': fail it and free its lock."""
+    cutoff = timezone.now() - timedelta(seconds=IMPORT_LOCK_TTL_SECONDS)
+    stale = OvertureImport.objects.filter(
+        status=OvertureImport.Status.RUNNING, started_at__lt=cutoff
+    ).exclude(pk=exclude_pk)
+    if stale.update(
+        status=OvertureImport.Status.FAILED,
+        finished_at=timezone.now(),
+        error="stale: worker died before finishing",
+    ):
+        try:
+            cache.delete(IMPORT_LOCK_KEY)
+        except Exception:  # noqa: BLE001 — lock acquisition below reports cache errors
+            logger.warning("could not free stale overture import lock")
 
 
 def _last_full_success() -> OvertureImport | None:
@@ -51,9 +74,15 @@ def run_import(
     source_glob: str | None = None,
     allow_partial: bool = False,
 ) -> OvertureImport:
-    release = release or latest_release()
     full = bbox is None
+    if release is None:
+        try:
+            release = latest_release()
+        except OvertureExtractError as exc:
+            rec = OvertureImport.objects.create(release="unknown", full=full)
+            return _finish(rec, OvertureImport.Status.FAILED, error=str(exc)[:2000])
     rec = OvertureImport.objects.create(release=release, full=full)
+    _reap_stale_runs(exclude_pk=rec.pk)
 
     if not full and not allow_partial:
         # load_release replaces the whole table: a bbox run would wipe Brazil.

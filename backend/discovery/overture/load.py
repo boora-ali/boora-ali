@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from django.db import connection, transaction
 from discovery.category_map import normalize_text
 from discovery.models import OverturePlace
 from discovery.overture.categories import encode_categories, to_geoapify_categories
+
+logger = logging.getLogger(__name__)
 
 _PARQUET_COLUMNS = (
     "gers_id",
@@ -88,6 +91,15 @@ def _iter_rows(parquet_path: Path, release: str, batch_size: int) -> Iterator[tu
         con.close()
 
 
+def _vacuum_analyze(table: str) -> None:
+    """Housekeeping after the committed swap; failure must not fail the import."""
+    try:
+        with connection.cursor() as cur:
+            cur.execute(f"VACUUM ANALYZE {table}")
+    except Exception:  # noqa: BLE001
+        logger.warning("VACUUM ANALYZE %s failed; autovacuum will catch up", table)
+
+
 def load_release(parquet_path: Path, release: str, *, batch_size: int = 50_000) -> int:
     """Replace every OverturePlace row with the rows in `parquet_path`.
 
@@ -106,8 +118,7 @@ def load_release(parquet_path: Path, release: str, *, batch_size: int = 50_000) 
                 for row in rows:
                     copy.write_row(row)
                     count += 1
-        with connection.cursor() as cur:
-            cur.execute(f"VACUUM ANALYZE {table}")
+        _vacuum_analyze(table)
         return count
 
     with transaction.atomic():

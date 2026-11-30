@@ -582,3 +582,33 @@ class TestOvertureFirst:
         assert second.status_code == 200
         assert second.json()["created"] is False
         assert Place.objects.filter(user=user, external_id="ov-teatro").count() == 1
+
+
+@pytest.mark.django_db
+def test_area_discovery_returns_more_than_one_page_of_overture(monkeypatch):
+    from discovery.models import OverturePlace
+    from discovery.services import AREA_PAGE_SIZE
+
+    cache.clear()
+    user = baker.make(User)
+    OverturePlace.objects.bulk_create(
+        [
+            OverturePlace(
+                gers_id=f"ov-{i}",
+                name=f"Lugar {i}",
+                name_normalized=f"lugar {i}",
+                lat=-3.130 + (i % 15) * 0.0004,
+                lng=-60.023 + (i // 15) * 0.0004,
+                categories="|catering.restaurant|",
+                confidence=0.9,
+                release="r1",
+            )
+            for i in range(150)
+        ]
+    )
+    monkeypatch.setattr(
+        "discovery.services.get_place_source", lambda: StubPlaceSource([])
+    )
+    res = _auth_client(user).get("/api/discovery/?bbox=-3.15,-60.05,-3.10,-60.00")
+    assert AREA_PAGE_SIZE == 200
+    assert len(res.json()["places"]) == 150

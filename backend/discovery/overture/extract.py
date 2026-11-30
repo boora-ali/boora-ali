@@ -42,7 +42,12 @@ def latest_release(timeout: float = 30) -> str:
     return max(releases)
 
 
+RELEASE_NAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.\d+$")
+
+
 def _s3_glob(release: str) -> str:
+    if not RELEASE_NAME_RE.match(release):
+        raise OvertureExtractError(f"invalid release name: {release!r}")
     return f"s3://{OVERTURE_BUCKET}/release/{release}/theme=places/type=place/*"
 
 

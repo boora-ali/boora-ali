@@ -91,3 +91,21 @@ def test_load_truncates_overlong_strings(tmp_path):
     rows = [("long", "N" * 400, 0.9, "bar", "bar", "BR", "meta", None, -3.13, -60.02)]
     load_release(_extracted(tmp_path, rows), "r2")
     assert len(OverturePlace.objects.get(gers_id="long").name) == 300
+
+
+def test_vacuum_failure_after_commit_does_not_raise(monkeypatch):
+    """Data is already committed; a VACUUM hiccup must not mark the import failed."""
+    from discovery.overture import load
+
+    class FailingCursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execute(self, sql):
+            raise RuntimeError("vacuum boom")
+
+    monkeypatch.setattr(load.connection, "cursor", lambda: FailingCursor())
+    load._vacuum_analyze("discovery_overture_place")  # must not raise
