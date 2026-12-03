@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { maplibregl } from "../../lib/maplibre";
 import type { Place, PlacePin, PlaceStatus } from "../../types/place";
+import { isMotionReduced } from "../../hooks/useReducedMotion";
 
 const TILES_ORIGIN = "https://tiles.openfreemap.org";
 const MAP_STYLE = "/_tiles/styles/bright";
@@ -79,9 +80,9 @@ export function PlacesMap({ places }: { places: PlacePin[] | Place[] }) {
     });
 
     if (current.length === 1) {
-      map.flyTo({ center: [current[0].lng, current[0].lat], zoom: 15 });
+      map.flyTo({ center: [current[0].lng, current[0].lat], zoom: 15, animate: !isMotionReduced() });
     } else {
-      map.fitBounds(bounds, { padding: 72, maxZoom: 16 });
+      map.fitBounds(bounds, { padding: 72, maxZoom: 16, animate: !isMotionReduced() });
     }
   }
 
@@ -144,7 +145,7 @@ export function PlacesMap({ places }: { places: PlacePin[] | Place[] }) {
     <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-fraunces text-xl font-semibold text-text">
+          <h2 className="text-xl font-semibold text-text">
             {t("places.map.title")}
           </h2>
           <p className="text-sm text-muted">

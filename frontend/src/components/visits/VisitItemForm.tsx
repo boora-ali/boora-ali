@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ImageIcon } from "lucide-react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -99,14 +100,14 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
 
   return (
     <Form {...form}>
-      <form id={VISIT_ITEM_FORM_ID} onSubmit={handleSubmit(onFormSubmit)} className={`min-h-0 space-y-2 ${className}`}>
+      <form id={VISIT_ITEM_FORM_ID} onSubmit={handleSubmit(onFormSubmit)} className={`min-h-0 space-y-4 ${className}`} noValidate>
         <div className="space-y-1">
           <Label>{t("visitItemForm.photo")}</Label>
           <input ref={fileRef} type="file" accept={ALLOWED_IMAGE_ACCEPT} className="hidden" onChange={handleFile} />
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="group relative flex h-20 w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-border text-muted-foreground transition hover:border-primary/40 hover:text-primary sm:h-24"
+            className="group relative flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-input bg-secondary/50 text-muted hover:bg-secondary"
           >
             {preview ? (
               <>
@@ -116,14 +117,14 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
                   className="h-full w-full object-cover"
                   spinnerClassName="rounded-none"
                 />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100">
-                  <span className="text-xs font-medium text-white">{t("placeForm.changePhoto")}</span>
+                <div className="absolute inset-x-0 bottom-0 bg-surface/90 px-3 py-1.5 text-left">
+                  <span className="text-sm font-medium text-text">{t("placeForm.changePhoto")}</span>
                 </div>
               </>
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-1">
-                <span className="text-2xl leading-none">+</span>
-                <span className="text-xs">{t("placeForm.uploadPhoto")}</span>
+                <ImageIcon className="h-6 w-6" aria-hidden="true" />
+                <span className="text-sm">{t("placeForm.uploadPhoto")}</span>
               </div>
             )}
           </button>
@@ -136,7 +137,7 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
                 clearPreview();
                 if (fileRef.current) fileRef.current.value = "";
               }}
-              className="text-xs text-muted-foreground transition hover:text-destructive"
+              className="w-fit text-sm text-muted underline-offset-4 hover:text-text hover:underline"
             >
               {t("placeForm.removePhoto")}
             </button>
@@ -147,10 +148,10 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
           control={control}
           name="name"
           render={({ field }) => (
-            <FormItem className="space-y-1">
+            <FormItem>
               <FormLabel>{t("visitItemForm.name")}</FormLabel>
               <FormControl>
-                <Input maxLength={200} className="h-10 py-2" placeholder={t("visitItemForm.namePlaceholder")} {...field} />
+                <Input maxLength={200} placeholder={t("visitItemForm.namePlaceholder")} {...field} />
               </FormControl>
               <CharacterCount value={field.value} max={200} />
               <FormMessage />
@@ -161,7 +162,7 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
           control={control}
           name="type"
           render={({ field }) => (
-            <FormItem className="space-y-1">
+            <FormItem>
               <FormLabel>{t("visitItemForm.type")}</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
@@ -199,7 +200,7 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
           control={control}
           name="price"
           render={({ field }) => (
-            <FormItem className="space-y-1">
+            <FormItem>
               <FormLabel>{t("visitItemForm.price")}</FormLabel>
               <FormControl>
                 <InputGroup>
@@ -223,7 +224,7 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
           control={control}
           name="rating"
           render={({ field }) => (
-            <FormItem className="space-y-1">
+            <FormItem>
               <FormLabel>{t("visitItemForm.rating")}</FormLabel>
               <FormControl>
                 <RatingInput value={field.value} onChange={field.onChange} />
@@ -236,10 +237,10 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
           control={control}
           name="notes"
           render={({ field }) => (
-            <FormItem className="space-y-1">
+            <FormItem>
               <FormLabel>{t("visitItemForm.notes")}</FormLabel>
               <FormControl>
-                <Textarea maxLength={5000} className="min-h-[64px] py-2" placeholder={t("visitItemForm.notesPlaceholder")} {...field} />
+                <Textarea maxLength={5000} placeholder={t("visitItemForm.notesPlaceholder")} {...field} />
               </FormControl>
               <CharacterCount value={field.value} max={5000} />
               <FormMessage />

@@ -20,11 +20,13 @@ export function reportApiError<T extends FieldValues>({
 }: ReportApiErrorOptions<T>) {
   const apiError = getApiErrorState(error, fallbackMessage);
   const message = mapMessage ? mapMessage(apiError) : apiError.message;
-  toast.error(message);
   onMessage?.(message);
   if (setError) {
+    // Inline only: one message, next to the form (spec: form-experience).
     setError("root", { message });
     applyApiErrors(setError, apiError.fieldErrors);
+  } else {
+    toast.error(message);
   }
   return apiError;
 }

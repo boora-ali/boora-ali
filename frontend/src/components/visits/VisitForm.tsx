@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pencil, X } from "lucide-react";
+import { ImageIcon, Pencil, Plus, X } from "lucide-react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ import { FormSection } from "../ui/FormSection";
 import { ResponsiveCardCarousel } from "../ui/ResponsiveCardCarousel";
 import { useImagePreview } from "../../hooks/useImagePreview";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { reportApiError } from "../../utils/form-api-error";
 import { validateImageFile, ALLOWED_IMAGE_ACCEPT } from "../../utils/url";
 import { visitSchema, type VisitFormValues } from "../../schemas/visit";
@@ -116,7 +117,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
     },
   });
 
-  const { handleSubmit, setError, control, formState: { isSubmitting, isDirty } } = form;
+  const { handleSubmit, setError, control, formState: { errors, isSubmitting, isDirty } } = form;
 
   useEffect(() => {
     onDirtyChange?.(isDirty || items !== initialItemsRef.current || photoFile !== null || removedPhoto);
@@ -189,7 +190,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
 
   return (
     <Form {...form}>
-      <form onSubmit={handleSubmit(onFormSubmit)} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit(onFormSubmit)} className="flex flex-col gap-4" noValidate>
         <FormSection title={t("visitForm.sections.when")}>
         <FormField
           control={control}
@@ -283,7 +284,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="group relative flex h-36 w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-border text-muted-foreground transition hover:border-primary/40 hover:text-primary"
+            className="group relative flex aspect-[4/3] max-h-64 w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-input bg-secondary/50 text-muted hover:bg-secondary"
           >
             {preview ? (
               <>
@@ -293,14 +294,14 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
                   className="h-full w-full object-cover"
                   spinnerClassName="rounded-none"
                 />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100">
-                  <span className="text-xs font-medium text-white">{t("placeForm.changePhoto")}</span>
+                <div className="absolute inset-x-0 bottom-0 bg-surface/90 px-3 py-2 text-left">
+                  <span className="text-sm font-medium text-text">{t("placeForm.changePhoto")}</span>
                 </div>
               </>
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-1">
-                <span className="text-2xl leading-none">+</span>
-                <span className="text-xs">{t("placeForm.uploadPhoto")}</span>
+                <ImageIcon className="h-8 w-8" aria-hidden="true" />
+                <span className="text-sm">{t("placeForm.uploadPhoto")}</span>
               </div>
             )}
           </button>
@@ -313,7 +314,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
                 clearPreview();
                 if (fileRef.current) fileRef.current.value = "";
               }}
-              className="text-xs text-muted-foreground transition hover:text-destructive"
+              className="w-fit text-sm text-muted underline-offset-4 hover:text-text hover:underline"
             >
               {t("placeForm.removePhoto")}
             </button>
@@ -333,7 +334,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
               mobileColumns={2}
               desktopColumns={5}
               renderItem={(item, i) => (
-                <div className="overflow-hidden rounded-xl border border-border bg-card text-sm">
+                <div className="overflow-hidden rounded-lg border border-border bg-card text-sm">
                   <div className="relative">
                     {item.photo ? (
                       <VisitItemPhoto photo={item.photo} alt={item.name ?? ""} fallbackText={t("visitCard.noPhoto")} />
@@ -343,13 +344,13 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
                       </div>
                     )}
                     <div className="absolute right-1 top-1 flex gap-1">
-                      <Button type="button" variant="ghost" size="sm" aria-label={t("common.edit")} onClick={() => openEdit(i)}
-                        className="h-10 w-10 p-0 bg-black/50 text-white hover:bg-black/70 rounded-md">
-                        <Pencil className="h-3.5 w-3.5" />
+                      <Button type="button" variant="outline" size="icon" aria-label={t("common.edit")} onClick={() => openEdit(i)}
+                        className="h-10 w-10 bg-surface/95">
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
                       </Button>
-                      <Button type="button" variant="ghost" size="sm" aria-label={t("common.remove")} onClick={() => setItemDeleteIndex(i)}
-                        className="h-10 w-10 p-0 bg-black/50 text-white hover:bg-black/70 rounded-md">
-                        <X className="h-3.5 w-3.5" />
+                      <Button type="button" variant="outline" size="icon" aria-label={t("common.remove")} onClick={() => setItemDeleteIndex(i)}
+                        className="h-10 w-10 bg-surface/95">
+                        <X className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
@@ -365,20 +366,26 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
           <button
             type="button"
             onClick={openAdd}
-            className="flex min-h-[110px] w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border text-muted-foreground transition hover:border-primary/40 hover:text-primary"
+            className="flex min-h-[110px] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-input bg-secondary/50 text-muted hover:bg-secondary"
           >
-            <span className="text-2xl leading-none">+</span>
-            <span className="text-xs">{t("visitItemForm.addTitle")}</span>
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            <span className="text-sm">{t("visitItemForm.addTitle")}</span>
           </button>
         </div>
         </FormSection>
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting && (
-            <LoadingSpinner className="mr-2 h-4 w-4" />
-          )}
-          {t("visitForm.save")}
-        </Button>
+        {errors.root?.message && (
+          <p role="alert" className="rounded-lg border border-border bg-surface p-3 text-sm text-text">
+            {errors.root.message}
+          </p>
+        )}
+
+        <div className="sticky bottom-20 z-10 -mx-1 bg-background/95 px-1 py-2 md:static md:bg-transparent md:p-0">
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting && <LoadingSpinner className="h-4 w-4" />}
+            {t("visitForm.save")}
+          </Button>
+        </div>
       </form>
 
       <Dialog open={modalOpen} onOpenChange={(o) => {
@@ -395,29 +402,23 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
             className="flex-1 overflow-y-auto overscroll-contain pr-1"
           />
           <DialogFooter className="shrink-0 pt-0">
-            <Button variant="secondary" className="h-10" onClick={() => setModalOpen(false)} disabled={isSavingItem}>{t("common.cancel")}</Button>
-            <Button type="submit" form={VISIT_ITEM_FORM_ID} className="h-10" disabled={isSavingItem}>{t("common.save")}</Button>
+            <Button variant="outline" onClick={() => setModalOpen(false)} disabled={isSavingItem}>{t("common.cancel")}</Button>
+            <Button type="submit" form={VISIT_ITEM_FORM_ID} disabled={isSavingItem}>{t("visitItemForm.save")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={itemDeleteIndex !== null} onOpenChange={(open) => {
-        if (!open) setItemDeleteIndex(null);
-      }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("visitForm.removeItemTitle")}</DialogTitle>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="secondary" onClick={() => setItemDeleteIndex(null)}>
-              {t("common.cancel")}
-            </Button>
-            <Button type="button" variant="destructive" onClick={handleRemoveItem}>
-              {t("common.remove")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={itemDeleteIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setItemDeleteIndex(null);
+        }}
+        title={t("visitForm.removeItemTitle")}
+        description={t("visitForm.removeItemDescription")}
+        confirmLabel={t("common.remove")}
+        destructive
+        onConfirm={handleRemoveItem}
+      />
     </Form>
   );
 }

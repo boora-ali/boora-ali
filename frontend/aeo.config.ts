@@ -4,7 +4,7 @@ export default defineConfig({
   title: "Boora Ali",
   url: "https://booraali.com.br",
   description:
-    "Diário pessoal de lugares — registre lugares, visitas e experiências que valem lembrar",
+    "Seu diário de lugares — registre lugares, visitas e experiências que valem lembrar",
 
   pages: [
     {
@@ -15,12 +15,12 @@ export default defineConfig({
     },
     {
       pathname: "/politica-de-privacidade",
-      title: "Política de Privacidade — Boora Ali",
+      title: "Política de privacidade — Boora Ali",
       description: "Saiba como o Boora Ali coleta, usa e protege seus dados pessoais.",
     },
     {
       pathname: "/termos-de-uso",
-      title: "Termos de Uso — Boora Ali",
+      title: "Termos de uso — Boora Ali",
       description: "Leia os termos e condições de uso do Boora Ali.",
     },
   ],

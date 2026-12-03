@@ -1,20 +1,142 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { collectionsService, type Collection } from "../services/collections.service";
-import { Card, CardContent } from "@/components/ui/card";
+import { collectionSchema, type CollectionFormValues } from "../schemas/collection";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  DialogDescription,
 } from "@/components/ui/dialog";
-import { BackButton } from "../components/ui/BackButton";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { PageState } from "../components/ui/PageState";
-import { Trash2, ChevronRight, FolderOpen } from "lucide-react";
+import { PageHeader } from "../components/ui/PageHeader";
+import { EmptyState } from "../components/ui/EmptyState";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { OverflowMenu } from "../components/ui/OverflowMenu";
+import { LoadingSpinner } from "../components/ui/LoadingSpinner";
+
+const EMPTY_FORM: CollectionFormValues = { emoji: "📍", name: "", description: "" };
+
+function NewCollectionDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: (collection: Collection) => void;
+}) {
+  const { t } = useTranslation();
+  const form = useForm<CollectionFormValues>({
+    resolver: zodResolver(collectionSchema),
+    defaultValues: EMPTY_FORM,
+  });
+  const {
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors, isSubmitting },
+  } = form;
+
+  const onSubmit = async (values: CollectionFormValues) => {
+    try {
+      const created = await collectionsService.create({
+        name: values.name,
+        emoji: values.emoji || "📍",
+        description: values.description,
+      });
+      onCreated(created);
+      reset(EMPTY_FORM);
+      onOpenChange(false);
+      toast.success(t("collections.createdToast"));
+    } catch {
+      // values stay in the form (spec: form-experience, server error)
+      setError("root", { message: t("collections.saveError") });
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("collections.new")}</DialogTitle>
+          <DialogDescription>{t("collections.newDescription")}</DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form id="new-collection-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <div className="flex gap-3">
+              <FormField
+                control={form.control}
+                name="emoji"
+                render={({ field }) => (
+                  <FormItem className="w-20">
+                    <FormLabel>{t("collections.emoji_label")}</FormLabel>
+                    <FormControl>
+                      <Input maxLength={4} className="text-center text-lg" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormLabel>{t("collections.name_label")}</FormLabel>
+                    <FormControl>
+                      <Input maxLength={100} placeholder={t("collections.name_placeholder")} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t("collections.description_label")}{" "}
+                    <span className="font-normal text-muted">{t("common.optional")}</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea rows={2} maxLength={500} placeholder={t("collections.description_placeholder")} {...field} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            {errors.root?.message && (
+              <p role="alert" className="rounded-lg border border-border bg-surface p-3 text-sm text-text">
+                {errors.root.message}
+              </p>
+            )}
+          </form>
+        </Form>
+        <DialogFooter className="gap-2">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" form="new-collection-form" disabled={isSubmitting}>
+            {isSubmitting && <LoadingSpinner className="h-4 w-4" />}
+            {t("collections.create")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function CollectionListPage() {
   const { t } = useTranslation();
@@ -22,204 +144,124 @@ export default function CollectionListPage() {
     status: "idle" | "loading" | "error";
     data: Collection[] | null;
   }>({ status: "loading", data: null });
-
+  const [reloadTick, setReloadTick] = useState(0);
+  const [formOpen, setFormOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Collection | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newEmoji, setNewEmoji] = useState("📍");
-  const [newDescription, setNewDescription] = useState("");
-  const [creating, setCreating] = useState(false);
-  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     collectionsService
       .list()
       .then((data) => setState({ status: "idle", data }))
       .catch(() => setState({ status: "error", data: null }));
-  }, []);
+  }, [reloadTick]);
 
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    setCreating(true);
-    setActionError("");
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const created = await collectionsService.create({
-        name: newName.trim(),
-        emoji: newEmoji.trim() || "📍",
-        description: newDescription.trim(),
-      });
+      await collectionsService.delete(deleteTarget.public_id);
       setState((prev) => ({
-        status: "idle",
-        data: prev.data ? [...prev.data, created] : [created],
+        ...prev,
+        data: prev.data ? prev.data.filter((x) => x.public_id !== deleteTarget.public_id) : null,
       }));
-      setNewName("");
-      setNewEmoji("📍");
-      setNewDescription("");
-      setShowForm(false);
+      setDeleteTarget(null);
+      toast.success(t("collections.deletedToast"));
     } catch {
-      setActionError(t("common.error"));
+      toast.error(t("collections.deleteError"));
     } finally {
-      setCreating(false);
+      setDeleting(false);
     }
   }
 
   const collections = state.data ?? [];
 
   return (
-    <div className="max-w-2xl mx-auto p-4 space-y-4">
-      <BackButton />
-      <div className="flex items-center justify-between">
-        <h1 className="font-fraunces text-3xl font-bold text-text">{t("collections.title")}</h1>
-        <Button size="sm" onClick={() => setShowForm((v) => !v)}>
-          {t("collections.new")}
-        </Button>
-      </div>
-
-      {showForm && (
-        <Card>
-          <CardContent className="pt-4">
-            <form onSubmit={handleCreate} className="space-y-3">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newEmoji}
-                  onChange={(e) => setNewEmoji(e.target.value)}
-                  className="w-14 rounded-lg border border-border bg-background px-2 py-2 text-center text-xl focus:outline-none focus:ring-2 focus:ring-primary"
-                  maxLength={4}
-                  aria-label="emoji"
-                />
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder={t("collections.title")}
-                  aria-label={t("collections.name_placeholder")}
-                  className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                  required
-                />
-              </div>
-              <textarea
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-                placeholder={t("collections.description_placeholder")}
-                aria-label={t("collections.description_placeholder")}
-                rows={2}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-              <div className="flex gap-2">
-                <Button type="submit" size="sm" disabled={creating}>
-                  {t("common.save")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowForm(false)}
-                >
-                  {t("common.cancel")}
-                </Button>
-              </div>
-              {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-            </form>
-          </CardContent>
-        </Card>
-      )}
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+      <PageHeader
+        title={t("nav.collections")}
+        description={t("collections.subtitle")}
+        action={
+          <Button onClick={() => setFormOpen(true)}>
+            <Plus aria-hidden="true" />
+            {t("collections.new")}
+          </Button>
+        }
+      />
 
       <PageState
         loading={state.status === "loading"}
-        error={state.status === "error" ? t("common.error") : ""}
+        error={state.status === "error" ? t("collections.loadError") : ""}
+        onRetry={() => {
+          setState({ status: "loading", data: null });
+          setReloadTick((tick) => tick + 1);
+        }}
         empty={collections.length === 0}
-        emptyNode={(
-          <div className="flex flex-col items-center gap-3 py-16 text-center animate-fade-in">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface border border-border">
-              <FolderOpen className="h-7 w-7 text-muted" />
-            </div>
-            <div>
-              <p className="font-fraunces text-lg font-semibold text-text">{t("collections.empty")}</p>
-            </div>
-            <Button size="sm" onClick={() => setShowForm(true)}>{t("collections.new")}</Button>
-          </div>
-        )}
+        emptyNode={<EmptyState title={t("collections.empty")} description={t("collections.emptyDescription")} />}
       >
-        <div className="divide-y divide-border rounded-2xl border border-border bg-surface overflow-hidden">
+        <ul className="grid gap-4 sm:grid-cols-2">
           {collections.map((c) => (
-            <div key={c.public_id} className="flex items-center group">
-              <Link
-                to={`/collections/${c.public_id}`}
-                className="flex flex-1 min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-background"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background border border-border text-xl">
-                  {c.emoji}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-text truncate leading-snug">{c.name}</p>
-                  {c.description ? (
-                    <p className="text-xs text-muted truncate mt-0.5">{c.description}</p>
-                  ) : (
-                    <p className="text-xs text-muted mt-0.5">
-                      {c.place_count} {t("collections.places_count")}
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {c.description && (
-                    <span className="text-xs text-muted">{c.place_count} {t("collections.places_count")}</span>
-                  )}
-                  <ChevronRight className="h-4 w-4 text-muted/50" />
-                </div>
-              </Link>
-              <button
-                type="button"
-                title={t("collections.delete")}
-                onClick={() => setDeleteTarget(c)}
-                className="shrink-0 p-3 text-muted hover:text-destructive transition-colors sm:opacity-0 sm:group-hover:opacity-100"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </PageState>
-      <Dialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("collections.delete")}</DialogTitle>
-            <DialogDescription>{t("collections.delete_confirm")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={deleting}
-              onClick={async () => {
-                if (!deleteTarget) return;
-                setDeleting(true);
-                try {
-                  await collectionsService.delete(deleteTarget.public_id);
-                  setState((prev) => ({
-                    ...prev,
-                    data: prev.data
-                      ? prev.data.filter((x) => x.public_id !== deleteTarget.public_id)
-                      : null,
-                  }));
-                  setDeleteTarget(null);
-                } catch {
-                  setActionError(t("common.error"));
-                } finally {
-                  setDeleting(false);
-                }
-              }}
+            <li
+              key={c.public_id}
+              className="relative flex items-center gap-4 card-lift rounded-lg border border-border bg-surface p-4 shadow-soft has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring"
             >
-              {t("collections.delete")}
-            </Button>
-          </DialogFooter>
-          {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-        </DialogContent>
-      </Dialog>
+              <span
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-secondary text-2xl"
+                aria-hidden="true"
+              >
+                {c.emoji}
+              </span>
+              <div className="min-w-0 flex-1">
+                <Link
+                  to={`/collections/${c.public_id}`}
+                  className="block truncate text-base font-semibold text-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                >
+                  {c.name}
+                </Link>
+                <p className="mt-0.5 truncate text-sm text-muted">
+                  {t("collections.placesCount", { count: c.place_count })}
+                  {c.description ? ` · ${c.description}` : ""}
+                </p>
+              </div>
+              <div className="relative z-10 flex items-center gap-1">
+                <OverflowMenu
+                  label={t("collections.actionsFor", { name: c.name })}
+                  items={[
+                    {
+                      label: t("collections.delete"),
+                      icon: Trash2,
+                      destructive: true,
+                      onSelect: () => setDeleteTarget(c),
+                    },
+                  ]}
+                />
+                <ChevronRight className="h-4 w-4 text-muted" aria-hidden="true" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </PageState>
+
+      <NewCollectionDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        onCreated={(created) =>
+          setState((prev) => ({ status: "idle", data: prev.data ? [...prev.data, created] : [created] }))
+        }
+      />
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title={t("collections.delete")}
+        description={t("collections.delete_confirm")}
+        confirmLabel={t("collections.delete")}
+        destructive
+        pending={deleting}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

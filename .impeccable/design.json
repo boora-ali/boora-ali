@@ -1,29 +1,41 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-08-03T00:00:00-04:00",
+  "generatedAt": "2026-12-03T19:45:00-04:00",
   "title": "Design System: Boora Ali",
   "extensions": {
     "colorMeta": {
-      "primary": { "role": "primary", "displayName": "Vermelho de marca", "canonical": "#E03A3E", "tonalRamp": ["#4A0C10", "#701216", "#962027", "#B92D31", "#E03A3E", "#EC7376", "#F5ACAE", "#FCE6E7"] },
-      "background": { "role": "neutral", "displayName": "Papel frio", "canonical": "#F4F7FB", "tonalRamp": ["#17202C", "#293847", "#47596C", "#728196", "#A5B0BF", "#D1D8E1", "#E8EDF3", "#F4F7FB"] },
-      "surface": { "role": "neutral", "displayName": "Folha limpa", "canonical": "#FFFFFF", "tonalRamp": ["#1A1A1B", "#393A3C", "#626366", "#898B8F", "#B0B2B5", "#D5D7D9", "#ECEDEF", "#FFFFFF"] },
-      "accent": { "role": "secondary", "displayName": "Azul de caderno", "canonical": "#8C9DB3", "tonalRamp": ["#1C2532", "#344252", "#506276", "#6D8198", "#8C9DB3", "#B2BFCE", "#D2DAE3", "#EDF0F4"] }
+      "primary": { "role": "primary", "displayName": "Coral de ação", "canonical": "#B4493A", "tonalRamp": ["#341C19", "#592D26", "#813B32", "#B44B3C", "#C97569", "#D6A59E", "#E6CFCB", "#F6EFEE"] },
+      "primary-deep": { "role": "primary", "displayName": "Coral fundo", "canonical": "#983C30" },
+      "primary-calm": { "role": "primary", "displayName": "Coral calmo", "canonical": "#9C5F55" },
+      "night-primary": { "role": "primary", "displayName": "Coral noturno", "canonical": "#E08B7C" },
+      "accent-ink-blue": { "role": "secondary", "displayName": "Tinta azul", "canonical": "#5E6EA8", "tonalRamp": ["#1E222E", "#31374E", "#424C70", "#55649B", "#7D89B5", "#AAB1CA", "#D1D4E1", "#F0F1F5"] },
+      "paper": { "role": "neutral", "displayName": "Papel", "canonical": "#FBF8F5", "tonalRamp": ["#31261B", "#55402B", "#7A5938", "#AA7846", "#C19971", "#D2BAA3", "#E4D9CE", "#F6F2EF"] },
+      "page": { "role": "neutral", "displayName": "Folha", "canonical": "#FFFFFF" },
+      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "#2B2622", "tonalRamp": ["#292623", "#463F3A", "#625850", "#85766A", "#A4988E", "#C1B9B4", "#DCD8D6", "#F3F2F1"] },
+      "pencil": { "role": "neutral", "displayName": "Lápis", "canonical": "#6B625B" },
+      "hairline": { "role": "neutral", "displayName": "Linha", "canonical": "#ECE5DE", "tonalRamp": ["#2D261F", "#4D4032", "#6E5944", "#977858", "#B29980", "#C9BAAB", "#E0D9D2", "#F4F2F0"] },
+      "night-paper": { "role": "neutral", "displayName": "Papel noturno", "canonical": "#1C1917" },
+      "night-page": { "role": "neutral", "displayName": "Folha noturna", "canonical": "#262220" },
+      "night-ink": { "role": "neutral", "displayName": "Tinta noturna", "canonical": "#EDE7E1" }
     },
     "typographyMeta": {
-      "display": { "displayName": "Lugar", "purpose": "Nomes de lugares e títulos que carregam memória." },
-      "body": { "displayName": "Registro", "purpose": "Notas, formulários e leitura de rotina." },
-      "label": { "displayName": "Marcador", "purpose": "Categorias, ações auxiliares e metadados." }
+      "headline": { "displayName": "Título da página", "purpose": "One page title per screen, in the page header." },
+      "title": { "displayName": "Nome do lugar", "purpose": "Section headings and place names on cards." },
+      "body": { "displayName": "Registro", "purpose": "Notes, descriptions and forms; 62ch measure on reading pages." },
+      "label": { "displayName": "Marcador", "purpose": "Buttons, chips and metadata. Never uppercase." }
     },
     "shadows": [
-      { "name": "elevation-low", "value": "0 1px 2px rgba(18, 24, 38, 0.05)", "purpose": "Menus e cards em repouso." },
-      { "name": "elevation-interactive", "value": "0 20px 25px rgba(18, 24, 38, 0.10)", "purpose": "Cards clicáveis no hover e superfícies flutuantes." }
+      { "name": "hairline-lift", "value": "0 1px 2px rgb(43 38 34 / 0.05)", "purpose": "Resting cards and inputs." },
+      { "name": "reach-lift", "value": "0 2px 4px rgb(43 38 34 / 0.05), 0 12px 28px -8px rgb(43 38 34 / 0.16)", "purpose": "Interactive card on hover or keyboard focus; floating menus." }
     ],
     "motion": [
-      { "name": "fade-slide-up", "value": "opacity 0.45s ease-out, transform 0.45s ease-out", "purpose": "Entrada breve de conteúdo." },
-      { "name": "fade-in", "value": "opacity 0.3s ease-out", "purpose": "Transição de página." }
+      { "name": "card-lift", "value": "box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Default mode's one authored moment: a card rises 2px when reached. Off in calm mode and reduced motion." },
+      { "name": "calm-off", "value": "animation: none; transition: none", "purpose": "Applied to everything under html[data-calm] and prefers-reduced-motion." }
     ],
     "breakpoints": [
-      { "name": "md", "value": "768px" }
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
     ]
   },
   "components": [
@@ -31,53 +43,82 @@
       "name": "Botão principal",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ação principal de um fluxo.",
-      "html": "<button class=\"ds-btn-primary\">Salvar lugar</button>",
-      "css": ".ds-btn-primary { height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #E03A3E; color: #FFFFFF; font: 500 14px 'DM Sans', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-primary:hover { background: #B92D31; } .ds-btn-primary:focus-visible { outline: 2px solid #E03A3E; outline-offset: 2px; } .ds-btn-primary:disabled { cursor: not-allowed; opacity: .5; }"
+      "description": "The one primary action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">Novo lugar</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 2.75rem; padding: 0.5rem 1.25rem; border: 1px solid transparent; border-radius: 0.75rem; background: #B4493A; color: #FFFFFF; font: 500 0.875rem/1.4 'DM Sans', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-primary:hover { background: #983C30; } .ds-btn-primary:focus-visible { outline: 2px solid #B4493A; outline-offset: 2px; }"
     },
     {
       "name": "Botão secundário",
       "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Ação complementar que mantém a prioridade visual baixa.",
-      "html": "<button class=\"ds-btn-secondary\">Cancelar</button>",
-      "css": ".ds-btn-secondary { height: 40px; padding: 0 16px; border: 1px solid #D9E1EA; border-radius: 10px; background: #EAF0F6; color: #121826; font: 500 14px 'DM Sans', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-secondary:hover { background: #D9E1EA; } .ds-btn-secondary:focus-visible { outline: 2px solid #E03A3E; outline-offset: 2px; }"
+      "refersTo": "button-outline",
+      "description": "Complementary action next to the primary; keeps low visual weight.",
+      "html": "<button class=\"ds-btn-outline\">Ver no mapa</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 2.75rem; padding: 0.5rem 1.25rem; border: 1px solid #D9CFC6; border-radius: 0.75rem; background: #FFFFFF; color: #2B2622; font: 500 0.875rem/1.4 'DM Sans', system-ui, sans-serif; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn-outline:hover { background: #F3EEE9; } .ds-btn-outline:focus-visible { outline: 2px solid #B4493A; outline-offset: 2px; }"
     },
     {
       "name": "Campo de texto",
       "kind": "input",
       "refersTo": "input-default",
-      "description": "Entrada de texto para formulários de registro.",
+      "description": "Text entry with a visible label and inline error.",
       "html": "<label class=\"ds-field\">Nome do lugar<input class=\"ds-input\" placeholder=\"Ex.: Bar do Armando\"></label>",
-      "css": ".ds-field { display: grid; gap: 6px; color: #121826; font: 500 14px 'DM Sans', system-ui, sans-serif; } .ds-input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid #D9E1EA; border-radius: 10px; background: #F4F7FB; color: #121826; font: 400 14px 'DM Sans', system-ui, sans-serif; } .ds-input::placeholder { color: #5E6A7A; } .ds-input:focus { outline: 2px solid #E03A3E; outline-offset: 2px; }"
+      "css": ".ds-field { display: grid; gap: 0.375rem; color: #2B2622; font: 500 0.875rem/1.4 'DM Sans', system-ui, sans-serif; } .ds-input { height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid #9A8F86; border-radius: 0.75rem; background: #FFFFFF; color: #2B2622; caret-color: #B4493A; font: 400 1rem/1.5 'DM Sans', system-ui, sans-serif; } .ds-input::placeholder { color: #6B625B; } .ds-input:focus-visible { outline: 2px solid #B4493A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Chip de filtro",
+      "kind": "chip",
+      "refersTo": "chip-default",
+      "description": "Neutral filter chip; only the selected one turns coral.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Favoritos</button><button class=\"ds-chip\" aria-pressed=\"false\">Quero ir</button></div>",
+      "css": ".ds-chips { display: flex; gap: 0.5rem; } .ds-chip { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.5rem 0.875rem; border: 1px solid #ECE5DE; border-radius: 9999px; background: #FFFFFF; color: #2B2622; font: 500 0.875rem/1.4 'DM Sans', system-ui, sans-serif; cursor: pointer; } .ds-chip:hover { background: #F3EEE9; } .ds-chip[aria-pressed=\"true\"] { border-color: #B4493A; background: #B4493A; color: #FFFFFF; } .ds-chip:focus-visible { outline: 2px solid #B4493A; outline-offset: 2px; }"
     },
     {
       "name": "Card de lugar",
       "kind": "card",
-      "refersTo": "card-default",
-      "description": "Resumo clicável de uma memória de lugar.",
-      "html": "<article class=\"ds-place-card\"><strong>Mercado Adolpho Lisboa</strong><span>Centro, Manaus</span><p>Voltar para provar o tambaqui.</p></article>",
-      "css": ".ds-place-card { display: grid; gap: 6px; padding: 16px; border: 1px solid #D9E1EA; border-radius: 16px; background: #FFFFFF; color: #121826; box-shadow: 0 1px 2px rgba(18, 24, 38, .05); font-family: 'DM Sans', system-ui, sans-serif; transition: box-shadow 300ms ease-out, transform 300ms ease-out; } .ds-place-card:hover { box-shadow: 0 20px 25px rgba(18, 24, 38, .10); transform: translateY(-6px); } .ds-place-card strong { font: 600 17px Fraunces, Georgia, serif; } .ds-place-card span { color: #5E6A7A; font-size: 14px; } .ds-place-card p { margin: 4px 0 0; font-size: 14px; }"
+      "refersTo": "card-place",
+      "description": "Photo-first summary of a place; lifts when reached (default mode only).",
+      "html": "<article class=\"ds-place-card\"><div class=\"ds-place-photo\"></div><div class=\"ds-place-body\"><a href=\"#\" class=\"ds-place-name\">Mercado Adolpho Lisboa</a><p class=\"ds-place-meta\">Mercado · Centro</p></div></article>",
+      "css": ".ds-place-card { width: 16rem; overflow: hidden; border: 1px solid #ECE5DE; border-radius: 1rem; background: #FFFFFF; box-shadow: 0 1px 2px rgb(43 38 34 / 0.05); transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-place-card:hover, .ds-place-card:focus-within { box-shadow: 0 2px 4px rgb(43 38 34 / 0.05), 0 12px 28px -8px rgb(43 38 34 / 0.16); transform: translateY(-2px); } .ds-place-photo { aspect-ratio: 4 / 3; background: #E4D9CE; } .ds-place-body { padding: 1rem; } .ds-place-name { color: #2B2622; font: 600 1.125rem/1.35 'DM Sans', system-ui, sans-serif; text-decoration: none; } .ds-place-name:focus-visible { outline: 2px solid #B4493A; outline-offset: 2px; border-radius: 0.25rem; } .ds-place-meta { margin: 0.25rem 0 0; color: #6B625B; font: 400 0.875rem/1.4 'DM Sans', system-ui, sans-serif; } @media (prefers-reduced-motion: reduce) { .ds-place-card { transition: none; } .ds-place-card:hover, .ds-place-card:focus-within { transform: none; } }"
     },
     {
-      "name": "Navegação da conta",
+      "name": "Navegação principal",
       "kind": "nav",
-      "refersTo": "card-default",
-      "description": "Menu flutuante para ações da conta.",
-      "html": "<nav class=\"ds-account-nav\"><a href=\"#\">Minha conta</a><a href=\"#\">Lixeira</a><button>Sair</button></nav>",
-      "css": ".ds-account-nav { display: grid; width: 288px; padding: 12px; border: 1px solid #D9E1EA; border-radius: 16px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(18, 24, 38, .05); font: 500 14px 'DM Sans', system-ui, sans-serif; } .ds-account-nav a, .ds-account-nav button { padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; color: #121826; text-align: left; text-decoration: none; cursor: pointer; } .ds-account-nav a:hover, .ds-account-nav button:hover { background: #F4F7FB; } .ds-account-nav a:focus-visible, .ds-account-nav button:focus-visible { outline: 2px solid #E03A3E; outline-offset: 2px; }"
+      "refersTo": "nav-top",
+      "description": "Sticky top bar with three destinations; the current one is marked.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">Descobrir</a><a href=\"#\" aria-current=\"page\">Meu diário</a><a href=\"#\">Coleções</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 0.25rem; padding: 0.5rem; border-bottom: 1px solid #ECE5DE; background: #FBF8F5; font: 500 0.875rem/1.4 'DM Sans', system-ui, sans-serif; } .ds-nav a { padding: 0.5rem 0.875rem; border-radius: 0.75rem; color: #6B625B; text-decoration: none; } .ds-nav a:hover { background: #F3EEE9; color: #2B2622; } .ds-nav a[aria-current=\"page\"] { background: #F3EEE9; color: #2B2622; font-weight: 600; } .ds-nav a:focus-visible { outline: 2px solid #B4493A; outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "O caderno que cabe no bolso",
-    "overview": "Boora Ali é uma ferramenta pessoal, quente e prática. Ela guarda memória afetiva de lugares sem se vestir de plataforma de reviews, guia turístico ou rede social. A interface deve parecer bem-cuidada e viva, mas nunca preciosa ou burocrática.\n\nUse creme-azulado claro como campo de leitura, superfícies brancas para conteúdo e vermelho para ação. A hierarquia vem de texto, espaço e fotografia de lugares, não de uma parede de cards. No celular, a prioridade é leitura rápida e registro sem atrito.",
-    "keyCharacteristics": ["Afetivo e direto, como conversa de grupo de zap.", "Editorial apenas nos títulos, funcional no restante.", "Leve por padrão, com textura sutil e elevação discreta.", "Privado por padrão, sem métricas de engajamento ou urgência artificial."],
-    "rules": [
-      { "name": "The Red Is an Action Rule", "body": "Vermelho é ação ou estado importante, nunca decoração repetida.", "section": "colors" },
-      { "name": "The Place Name Rule", "body": "Nome de lugar recebe Fraunces; dados, instruções e ações recebem DM Sans.", "section": "typography" },
-      { "name": "The Quiet Lift Rule", "body": "Sombra sinaliza interação ou sobreposição; não serve como ornamento em toda superfície.", "section": "elevation" }
+    "northStar": "O caderno no bolso",
+    "overview": "Boora Ali is a well-kept pocket notebook: warm, personal and quiet by default. Photos of places and the names people give them carry the feeling; the interface steps back so they can. Each screen has one job and one primary action, terms stay the same everywhere, and the page never competes with the memory it holds.\n\nThe default mode is designed for everyone, neurotypical users included: warm off-white paper, a coral accent, real photography and one gentle authored motion (an interactive card lifts when you reach for it). Calm mode is an opt-in setting, never a downgrade: it keeps every function and removes motion, decorative imagery and accent saturation for people who need a lower-stimulus page. Both modes work in light and dark.\n\nThe system replaces an earlier neo-brutalist look (Impact capitals, 3px black borders, offset shadows). That look is an anti-reference now.",
+    "keyCharacteristics": [
+      "One primary action per screen; secondary actions live in an overflow menu.",
+      "Photo-first place cards; the place name is the strongest text on the card.",
+      "Sentence case everywhere, including the brand (\"Boora Ali\").",
+      "Warm for everyone by default, calm on request; never stimulating by surprise.",
+      "Private by default: no rankings, streaks, counters or engagement prompts."
     ],
-    "dos": ["Do usar o fundo de papel frio e superfícies brancas para criar camadas sem encher a tela de cards.", "Do reservar Fraunces para títulos e nomes de lugares; use DM Sans para a interface funcional.", "Do usar fotografia de lugares com texto alternativo descritivo quando ela ajudar a reconhecer uma memória.", "Do manter foco visível, contraste alto e controles de toque com ao menos 2.5rem.", "Do usar transições curtas de opacidade e transform, sem bounce ou movimento de layout."],
-    "donts": ["Don't fazer o produto parecer Zomato ou TripAdvisor, com estrelas, rankings e anúncios como centro da experiência.", "Don't fazer o produto parecer Notion, com minimalismo cinza asséptico.", "Don't fazer o produto parecer Google Maps, um utilitário sem alma.", "Don't usar template de dashboard SaaS, grade repetida de cards idênticos ou métricas de engajamento.", "Don't usar gradiente decorativo, glassmorphism, emoji como affordance principal ou urgência artificial."]
+    "rules": [
+      { "name": "The One Voice Rule", "body": "Coral marks action or the current state. A screen shows at most one coral-filled control; decoration never uses it.", "section": "colors" },
+      { "name": "The Neutral Chip Rule", "body": "Filter chips are neutral until selected. Status is told by an icon plus a word, never by a rainbow of chip colors.", "section": "colors" },
+      { "name": "The Sentence Case Rule", "body": "No uppercase labels, no letter-spacing tricks, no all-caps brand. \"Novo lugar\", not \"NOVO LUGAR\".", "section": "typography" },
+      { "name": "The Even Lines Rule", "body": "Headings balance their lines and paragraphs avoid single-word last lines (`text-wrap: balance` and `pretty`).", "section": "typography" },
+      { "name": "The Quiet Lift Rule", "body": "Shadow signals interaction or overlap. A card lifts 2px with the reach shadow on hover or focus in default mode; in calm mode or with reduced motion it stays still.", "section": "elevation" },
+      { "name": "The One Moment Rule", "body": "Default mode has one authored motion: the card lift (220ms, `cubic-bezier(0.16, 1, 0.3, 1)`). Everything else changes state without travel; only loading indicators move. Calm mode and `prefers-reduced-motion` remove all animation and transition, loading shimmer included.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep the default mode warm for everyone: real photos, coral for the primary action, the single card-lift moment.",
+      "**Do** offer calm mode as a setting that removes motion, decorative imagery and saturation while keeping every feature.",
+      "**Do** use one primary action per screen and move the rest into the overflow menu.",
+      "**Do** keep touch targets at least 2.75rem and focus outlines always visible.",
+      "**Do** use the same word for the same thing on every screen (lugar, visita, coleção, diário)."
+    ],
+    "donts": [
+      "**Don't** bring back the neo-brutalist look: uppercase Impact headings, 3px black borders or hard offset shadows.",
+      "**Don't** add rankings, star leaderboards, streaks, counters or engagement prompts.",
+      "**Don't** use more than one coral-filled control on a screen, or coral as decoration.",
+      "**Don't** animate entrances or autoplay content. Only loading indicators (skeleton shimmer, spinner, top bar) move, and the card lift is the one authored moment.",
+      "**Don't** put an eyebrow label above a heading; the heading speaks alone."
+    ]
   }
 }

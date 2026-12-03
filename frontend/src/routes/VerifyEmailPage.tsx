@@ -7,6 +7,7 @@ import { getApiErrorState } from "../services/api-errors";
 import { Button } from "@/components/ui/button";
 import { StatusPanel } from "../components/ui/StatusPanel";
 import { LoadingSpinner } from "../components/ui/LoadingSpinner";
+import { CircleAlert, MailCheck } from "lucide-react";
 
 type Status = "loading" | "success" | "error" | "no-token";
 
@@ -53,11 +54,11 @@ export default function VerifyEmailPage() {
       <StatusPanel
         icon={
           status === "loading" ? (
-            <LoadingSpinner className="h-10 w-10 text-primary" />
+            <LoadingSpinner className="h-10 w-10 text-muted" />
           ) : status === "success" ? (
-            <div className="text-5xl">✉️</div>
+            <MailCheck className="h-12 w-12 text-primary" aria-hidden="true" />
           ) : (
-            <div className="text-5xl">⚠️</div>
+            <CircleAlert className="h-12 w-12 text-muted" aria-hidden="true" />
           )
         }
         title={
@@ -82,7 +83,7 @@ export default function VerifyEmailPage() {
           ) : (
             <>
               {resent ? (
-                <p className="text-sm text-green-600">{t("auth.verifyEmail.resentSuccess")}</p>
+                <p role="status" className="text-sm text-text">{t("auth.verifyEmail.resentSuccess")}</p>
               ) : (
                 <Button
                   variant="outline"

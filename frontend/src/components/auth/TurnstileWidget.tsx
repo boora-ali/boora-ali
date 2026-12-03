@@ -112,12 +112,12 @@ export function TurnstileWidget({ onToken, onExpire, onReady, onError, resetKey 
   if (!siteKey) return null;
 
   return (
-    <div className="min-h-[70px] border-[3px] border-border bg-surface p-2 shadow-[3px_3px_0_var(--color-shadow)]">
+    <div className="min-h-[70px]">
       {status === "loading" && (
-        <p className="px-2 py-4 text-sm text-text/70">{t("auth.turnstile.loading")}</p>
+        <p className="px-2 py-4 text-sm text-muted">{t("auth.turnstile.loading")}</p>
       )}
       {status === "error" && (
-        <p className="px-2 py-4 text-sm text-danger">{t("auth.turnstile.error")}</p>
+        <p role="alert" className="py-4 text-sm text-text">{t("auth.turnstile.error")}</p>
       )}
       <div ref={containerRef} className={status === "error" ? "hidden" : ""} />
     </div>

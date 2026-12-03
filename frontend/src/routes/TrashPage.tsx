@@ -4,9 +4,21 @@ import { placesService, type Page } from "../services/places.service";
 import type { Place } from "../types/place";
 import { BackButton } from "../components/ui/BackButton";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { RotateCcw, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { OverflowMenu } from "../components/ui/OverflowMenu";
+import { PageHeader } from "../components/ui/PageHeader";
 import { notifyPlacesChanged } from "../utils/places-state";
 import { PageState } from "../components/ui/PageState";
+
+/** Mirrors backend TRASH_RETENTION_DAYS (places.tasks.purge). */
+const TRASH_RETENTION_DAYS = 30;
+
+function purgeDate(iso: string): string {
+  const date = new Date(iso);
+  date.setDate(date.getDate() + TRASH_RETENTION_DAYS);
+  return date.toISOString();
+}
 
 function fmtDeletedAt(iso: string, locale: string) {
   return new Date(iso).toLocaleDateString(locale === "pt-BR" ? "pt-BR" : "en-US", {
@@ -79,10 +91,7 @@ export default function TrashPage() {
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
       <BackButton fallbackTo="/places" />
 
-      <div>
-        <h1 className="font-fraunces text-3xl font-bold text-text leading-none">{t("trash.title")}</h1>
-        <p className="text-muted text-sm mt-1">{t("trash.subtitle")}</p>
-      </div>
+      <PageHeader title={t("trash.title")} description={t("trash.retention", { days: TRASH_RETENTION_DAYS })} />
 
       <PageState
         loading={loading}
@@ -91,91 +100,74 @@ export default function TrashPage() {
         emptyTitle={t("trash.empty.title")}
         emptyDescription={t("trash.empty.description")}
       >
-        <div className="space-y-3">
+        <ul className="space-y-3">
           {pageData.results.map((place) => (
-            <div
+            <li
               key={place.public_id}
-              className="flex flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3"
             >
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-text truncate">{place.name}</p>
-                <p className="text-xs text-muted mt-0.5">
+                <p className="truncate font-medium text-text">{place.name}</p>
+                <p className="mt-0.5 text-sm text-muted">
                   {place.categories?.map((category) => category.name).join(", ") || place.category}
                   {place.deleted_at && (
-                    <> &middot; {t("trash.deletedAt", { date: fmtDeletedAt(place.deleted_at, i18n.language) })}</>
+                    <> · {t("trash.purgeOn", { date: fmtDeletedAt(purgeDate(place.deleted_at), i18n.language) })}</>
                   )}
                 </p>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="flex-1 sm:flex-none"
-                  onClick={() => handleRestore(place.public_id)}
-                  disabled={restoring === place.public_id}
-                >
-                  {restoring === place.public_id ? t("trash.restoring") : t("trash.restore")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  className="flex-1 sm:flex-none"
-                  onClick={() => setPermanentDeleteTarget(place)}
-                  disabled={restoring === place.public_id}
-                >
-                  {t("trash.permanentDelete")}
-                </Button>
-              </div>
-            </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => handleRestore(place.public_id)}
+                disabled={restoring === place.public_id}
+              >
+                <RotateCcw aria-hidden="true" />
+                {restoring === place.public_id ? t("trash.restoring") : t("trash.restore")}
+              </Button>
+              <OverflowMenu
+                label={t("trash.actionsFor", { name: place.name })}
+                items={[
+                  {
+                    label: t("trash.permanentDelete"),
+                    icon: Trash2,
+                    destructive: true,
+                    disabled: restoring === place.public_id,
+                    onSelect: () => setPermanentDeleteTarget(place),
+                  },
+                ]}
+              />
+            </li>
           ))}
-        </div>
-        {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+        </ul>
+        {actionError && <p role="alert" className="text-sm text-text">{actionError}</p>}
       </PageState>
 
       {data && (data.next || data.previous) && (
         <div className="flex items-center justify-between gap-3 pt-2">
-          <Button variant="secondary" disabled={!data.previous} onClick={() => setPage((n) => n - 1)}>
+          <Button variant="outline" disabled={!data.previous} onClick={() => setPage((n) => n - 1)}>
             {t("places.previous")}
           </Button>
           <span className="text-muted text-sm">{t("places.page", { page })}</span>
-          <Button variant="secondary" disabled={!data.next} onClick={() => setPage((n) => n + 1)}>
+          <Button variant="outline" disabled={!data.next} onClick={() => setPage((n) => n + 1)}>
             {t("places.next")}
           </Button>
         </div>
       )}
 
-      <Dialog
+      <ConfirmDialog
         open={Boolean(permanentDeleteTarget)}
-        onOpenChange={(o) => { if (!o) setPermanentDeleteTarget(null); }}
+        onOpenChange={(o) => {
+          if (!o) setPermanentDeleteTarget(null);
+        }}
+        title={t("trash.permanentDeleteTitle")}
+        description={t("trash.permanentDeleteMessage")}
+        confirmLabel={deleting ? t("trash.permanentDeleting") : t("trash.permanentDelete")}
+        destructive
+        pending={deleting}
+        onConfirm={handlePermanentDelete}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("trash.permanentDeleteTitle")}</DialogTitle>
-            <DialogDescription>{t("trash.permanentDeleteMessage")}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex gap-2 pt-1">
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setPermanentDeleteTarget(null)}
-                disabled={deleting}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                variant="destructive"
-                className="flex-1"
-                onClick={handlePermanentDelete}
-                disabled={deleting}
-              >
-                {deleting ? t("trash.permanentDeleting") : t("trash.permanentDelete")}
-              </Button>
-            </div>
-            {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-          </div>
-        </DialogContent>
-      </Dialog>
+        {actionError && <p role="alert" className="text-sm text-text">{actionError}</p>}
+      </ConfirmDialog>
     </div>
   );
 }

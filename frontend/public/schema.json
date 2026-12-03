@@ -4,14 +4,16 @@
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "Boora Ali",
-      "description": "Diário pessoal de lugares — registre lugares, visitas e experiências que valem lembrar",
-      "url": "https://booraali.com.br"
+      "description": "Seu diário de lugares — registre lugares, visitas e experiências que valem lembrar",
+      "url": "https://booraali.com.br",
+      "slogan": "Seu diário de lugares"
     },
     {
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "Boora Ali",
-      "url": "https://booraali.com.br"
+      "url": "https://booraali.com.br",
+      "slogan": "Seu diário de lugares"
     }
   ],
   "pages": {
@@ -19,7 +21,7 @@
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Boora Ali — Diário pessoal de lugares",
+        "name": "Boora Ali — Seu diário de lugares",
         "url": "https://booraali.com.br",
         "description": "Salve lugares, registre visitas e guarde o que vale lembrar em um diário pessoal de lugares."
       }

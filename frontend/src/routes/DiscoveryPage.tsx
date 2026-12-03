@@ -78,15 +78,15 @@ export default function DiscoveryPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-8 pt-4 space-y-5 md:pb-12">
+    <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6">
       <Helmet>
-        <title>{t("discovery.title")} — Boora Ali</title>
+        <title>{t("nav.discover")} — Boora Ali</title>
       </Helmet>
 
-      <header className="flex flex-wrap items-end justify-between gap-3 border-b-[3px] border-foreground pb-3">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3 rounded-lg">
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-tight text-text">
-            {t("discovery.title")}
+          <h1 className="text-3xl font-semibold tracking-tight text-text">
+            {t("nav.discover")}
           </h1>
           <p className="text-sm font-medium text-muted">
             {t("discovery.subtitle")}
@@ -123,7 +123,7 @@ export default function DiscoveryPage() {
           {isRateLimited && (
             <div
               role="status"
-              className="border-[3px] border-foreground bg-amber-100 px-3 py-2 text-xs font-bold text-black"
+              className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text"
             >
               {t("discovery.rateLimited")}
             </div>

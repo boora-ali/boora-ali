@@ -33,5 +33,5 @@ test("redirects to login when the places request returns 401", async () => {
   );
 
   await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith("/login", { replace: true }));
-  expect(screen.queryByText(/falha ao carregar lugares|failed to load places/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/carregar seus lugares|could not load your places/i)).not.toBeInTheDocument();
 });

@@ -6,16 +6,18 @@ type Props = {
   className?: string;
 };
 
+/** Hidden until 80% of the limit; muted until the limit is reached (spec: form-experience). */
+const COUNTER_THRESHOLD = 0.8;
+
 export function CharacterCount({ value, max, className }: Props) {
   const length = String(value ?? "").length;
-  const nearLimit = length >= Math.floor(max * 0.9);
+  if (length < Math.ceil(max * COUNTER_THRESHOLD)) return null;
 
   return (
     <p
       className={cn(
         "text-right text-xs tabular-nums text-muted-foreground",
-        nearLimit && "font-medium text-primary",
-        length > max && "text-destructive",
+        length >= max && "font-medium text-destructive",
         className,
       )}
       aria-live="polite"

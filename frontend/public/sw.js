@@ -1,5 +1,5 @@
 // Bump on any caching-behaviour change: activate() deletes every other cache.
-const CACHE_NAME = "bora-ali-pwa-v2";
+const CACHE_NAME = "bora-ali-pwa-v3-calm";
 const APP_SHELL = [
   "/",
   "/index.html",

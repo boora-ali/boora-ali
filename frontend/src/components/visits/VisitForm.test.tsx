@@ -90,9 +90,11 @@ test("shows root error message when onSubmit rejects", async () => {
     screen.getByRole("button", { name: /save visit/i }).closest("form")!,
   );
 
-  await waitFor(() =>
-    expect(toast.error).toHaveBeenCalledWith("Failed to save visit"),
-  );
+  expect(
+    await screen.findByText("We could not save the visit. Your data is still in the form."),
+  ).toBeInTheDocument();
+  // one inline message, no extra toast
+  expect(toast.error).not.toHaveBeenCalled();
 });
 
 test("clicking Add item button opens the modal", async () => {

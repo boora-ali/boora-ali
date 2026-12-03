@@ -10,6 +10,7 @@ import type {
 } from "../../types/discovery";
 
 const MIN_BUNDLE_SIZE = 3;
+const MAX_STRIPS = 2;
 
 interface BundleStripProps {
   status: DiscoveryStatus;
@@ -48,9 +49,9 @@ export function BundleStrip({
     return (
       <div
         role="status"
-        className="border-[3px] border-foreground bg-surface p-5 shadow-[4px_4px_0_var(--color-shadow)]"
+        className="border border-border bg-surface p-5 shadow-soft rounded-lg"
       >
-        <h3 className="text-base font-black uppercase tracking-tight text-text">
+        <h3 className="text-base font-semibold tracking-tight text-text">
           {t("discovery.resting.title")}
         </h3>
         <p className="mt-1 text-sm text-muted">
@@ -69,9 +70,9 @@ export function BundleStrip({
     return (
       <div
         role="alert"
-        className="border-[3px] border-foreground bg-surface p-5 shadow-[4px_4px_0_var(--color-shadow)]"
+        className="border border-border bg-surface p-5 shadow-soft rounded-lg"
       >
-        <h3 className="text-base font-black uppercase tracking-tight text-text">
+        <h3 className="text-base font-semibold tracking-tight text-text">
           {t("discovery.unavailable.title")}
         </h3>
         <p className="mt-1 text-sm text-muted">
@@ -94,8 +95,8 @@ export function BundleStrip({
 
   if (places.length === 0) {
     return (
-      <div className="border-[3px] border-foreground bg-surface p-5 shadow-[4px_4px_0_var(--color-shadow)]">
-        <h3 className="text-base font-black uppercase tracking-tight text-text">
+      <div className="border border-border bg-surface p-5 shadow-soft rounded-lg">
+        <h3 className="text-base font-semibold tracking-tight text-text">
           {t("discovery.empty.title")}
         </h3>
         <p className="mt-1 text-sm text-muted">{t("discovery.empty.description")}</p>
@@ -117,7 +118,8 @@ export function BundleStrip({
     return null;
   }
 
-  const bundlesToRender = compact ? visibleBundles.slice(0, 1) : visibleBundles;
+  // screen-focus: at most two strips on one screen
+  const bundlesToRender = visibleBundles.slice(0, compact ? 1 : MAX_STRIPS);
 
   return (
     <div className={compact ? "space-y-3" : "space-y-5"}>
@@ -130,10 +132,10 @@ export function BundleStrip({
         return (
           <section key={bundle.key} aria-label={title} className="space-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-black uppercase tracking-wide text-text">
+              <h2 className="text-base font-semibold text-text">
                 {title}
               </h2>
-              <span className="text-xs font-bold text-muted">
+              <span className="text-sm text-muted">
                 {bundle.items.length}
               </span>
             </div>
@@ -146,19 +148,19 @@ export function BundleStrip({
                 return (
                   <article
                     key={place.external_id}
-                    className="flex w-64 shrink-0 flex-col justify-between border-[3px] border-foreground bg-surface p-3.5 shadow-[4px_4px_0_var(--color-shadow)]"
+                    className="flex w-64 shrink-0 flex-col justify-between border border-border bg-surface p-3.5 shadow-soft rounded-lg"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => onSelectPlace?.(place)}
-                          className="text-left text-sm font-black leading-snug text-text hover:text-primary"
+                          className="text-left text-sm font-semibold leading-snug text-text hover:text-primary"
                         >
                           {place.name}
                         </button>
                         {place.is_open === true && (
-                          <span className="inline-flex shrink-0 items-center gap-1 border-[2px] border-foreground bg-green-600 px-1.5 py-0.5 text-[10px] font-black uppercase text-white">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-text">
                             <Clock className="h-2.5 w-2.5" aria-hidden="true" />
                             {t("discovery.openNow")}
                           </span>
@@ -167,7 +169,7 @@ export function BundleStrip({
 
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                         {primaryCategory && (
-                          <span className="border-[2px] border-foreground/40 px-1.5 py-0.5 text-[11px] font-bold text-text">
+                          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-text">
                             {primaryCategory}
                           </span>
                         )}
@@ -176,9 +178,9 @@ export function BundleStrip({
                           {formatDistance(place.distance_m, t)}
                         </span>
                         {place.community_rating !== null && (
-                          <span className="inline-flex items-center gap-0.5 font-bold text-text">
+                          <span className="inline-flex items-center gap-0.5 font-medium text-text">
                             <Star
-                              className="h-3 w-3 fill-amber-400 text-amber-500"
+                              className="h-3 w-3 fill-current text-muted"
                               aria-hidden="true"
                             />
                             {t("discovery.communityRating", {
@@ -196,18 +198,18 @@ export function BundleStrip({
                       )}
                     </div>
 
-                    <div className="mt-3 pt-2 border-t-[2px] border-foreground/15">
+                    <div className="mt-3 pt-2 border-t border-border">
                       {place.in_diary ? (
                         place.diary_place_public_id ? (
                           <Link
                             to={`/places/${place.diary_place_public_id}`}
-                            className="inline-flex w-full items-center justify-center gap-1.5 border-[2px] border-foreground bg-background px-2.5 py-1.5 text-xs font-black uppercase text-text hover:bg-foreground hover:text-background"
+                            className="inline-flex w-full items-center justify-center gap-1.5 border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-text hover:bg-secondary rounded-lg"
                           >
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             {t("discovery.inYourDiary")}
                           </Link>
                         ) : (
-                          <span className="inline-flex w-full items-center justify-center gap-1.5 border-[2px] border-foreground bg-background px-2.5 py-1.5 text-xs font-black uppercase text-text">
+                          <span className="inline-flex w-full items-center justify-center gap-1.5 border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-text rounded-lg">
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             {t("discovery.inYourDiary")}
                           </span>
@@ -216,6 +218,7 @@ export function BundleStrip({
                         <Button
                           type="button"
                           size="sm"
+                          variant="outline"
                           disabled={isSaving}
                           onClick={() => onSave(place)}
                           className="w-full"

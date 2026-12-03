@@ -5,6 +5,7 @@ import { visitsService } from "../services/visits.service";
 import { visitItemsService } from "../services/visit-items.service";
 import { VisitForm } from "../components/visits/VisitForm";
 import { BackButton } from "../components/ui/BackButton";
+import { PageHeader } from "../components/ui/PageHeader";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
 
 export default function NewVisitPage() {
@@ -15,9 +16,9 @@ export default function NewVisitPage() {
   useUnsavedChangesWarning(isDirty);
 
   return (
-    <div className="max-w-xl mx-auto p-4">
-      <BackButton fallbackTo={`/places/${id}`} onBeforeNavigate={() => !isDirty || window.confirm(t("common.unsavedChanges"))} />
-      <h1 className="text-2xl font-bold mb-4">{t("visitForm.newTitle")}</h1>
+    <div className="mx-auto max-w-[640px] space-y-4 px-4 py-6">
+      <BackButton fallbackTo={`/places/${id}`} />
+      <PageHeader title={t("visitForm.newTitle")} />
       <VisitForm
         onDirtyChange={setIsDirty}
         onSubmit={async (visit, items) => {

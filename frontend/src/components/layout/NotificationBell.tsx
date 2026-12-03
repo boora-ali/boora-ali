@@ -16,10 +16,10 @@ export function NotificationBell({ triggerClassName }: NotificationBellProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className={cn("relative h-10 w-10 rounded-xl hover:bg-background", triggerClassName)}>
-          <Bell className="h-5 w-5" />
+        <Button variant="ghost" size="icon" className={cn("relative h-10 w-10 rounded-full hover:bg-secondary", triggerClassName)} aria-label={unreadCount > 0 ? t("notifications.unreadLabel", { count: unreadCount }) : t("notifications.title")}>
+          <Bell className="h-5 w-5" aria-hidden="true" />
           {unreadCount > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
+            <span data-testid="notification-badge" aria-hidden="true" className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}

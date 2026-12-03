@@ -1,0 +1,53 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { vi } from "vitest";
+import { ConfirmDialog } from "./ConfirmDialog";
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => ({ "common.cancel": "Cancelar" })[key] ?? key }),
+}));
+
+function Harness({ onConfirm }: { onConfirm: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>Excluir visita</button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Excluir esta visita?"
+        description="A visita e seus itens serão removidos."
+        confirmLabel="Excluir"
+        destructive
+        onConfirm={onConfirm}
+      />
+    </>
+  );
+}
+
+test("focuses Cancel first, and Escape closes without confirming", async () => {
+  const user = userEvent.setup();
+  const onConfirm = vi.fn();
+  render(<Harness onConfirm={onConfirm} />);
+
+  const trigger = screen.getByRole("button", { name: "Excluir visita" });
+  await user.click(trigger);
+
+  expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(onConfirm).not.toHaveBeenCalled();
+  expect(trigger).toHaveFocus();
+});
+
+test("confirm runs the action", async () => {
+  const user = userEvent.setup();
+  const onConfirm = vi.fn();
+  render(<Harness onConfirm={onConfirm} />);
+
+  await user.click(screen.getByRole("button", { name: "Excluir visita" }));
+  await user.click(screen.getByRole("button", { name: "Excluir" }));
+  expect(onConfirm).toHaveBeenCalledOnce();
+});

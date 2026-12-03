@@ -9,7 +9,7 @@ export function getInitialDarkMode() {
 export function applyDarkMode(dark: boolean) {
   document.documentElement.classList.toggle("dark", dark);
   localStorage.setItem("theme", dark ? "dark" : "light");
-  const themeColor = dark ? "#0D1117" : "#F4F7FB";
+  const themeColor = dark ? "#1C1917" : "#FBF8F5";
   const metaThemeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (metaThemeColor) {
     metaThemeColor.content = themeColor;

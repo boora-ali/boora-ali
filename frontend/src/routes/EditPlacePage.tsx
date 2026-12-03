@@ -5,6 +5,7 @@ import { placesService } from "../services/places.service";
 import type { Place, PlaceCoordsStatus } from "../types/place";
 import { PlaceForm } from "../components/places/PlaceForm";
 import { BackButton } from "../components/ui/BackButton";
+import { PageHeader } from "../components/ui/PageHeader";
 import { notifyPlacesChanged } from "../utils/places-state";
 import { PageState } from "../components/ui/PageState";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
@@ -48,7 +49,7 @@ export default function EditPlacePage() {
 
   if (!place) {
     return (
-      <div className="max-w-xl mx-auto p-4">
+      <div className="mx-auto max-w-[640px] space-y-4 px-4 py-6">
         <PageState loading />
       </div>
     );
@@ -58,16 +59,12 @@ export default function EditPlacePage() {
   const backFallback = `/places/${place.public_id}`;
 
   return (
-    <div className="max-w-xl mx-auto p-4">
-      <BackButton fallbackTo={backFallback} onBeforeNavigate={() => !isDirty || window.confirm(t("common.unsavedChanges"))} />
-      <h1 className="font-fraunces text-2xl font-bold mb-4 text-text">{t("editPlace.title")}</h1>
+    <div className="mx-auto max-w-[640px] space-y-4 px-4 py-6">
+      <BackButton fallbackTo={backFallback} />
+      <PageHeader title={t("editPlace.title")} />
       {(waitingForCoords || activeCoordsStatus === "pending" || activeCoordsStatus === "failed") && (
         <div
-          className={`mb-4 rounded-xl border px-3 py-2 text-sm ${
-            activeCoordsStatus === "failed"
-              ? "border-amber-200 bg-amber-50 text-amber-900"
-              : "border-sky-200 bg-sky-50 text-sky-900"
-          }`}
+          className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text"
           role="status"
         >
           <div className="font-medium">
@@ -75,7 +72,7 @@ export default function EditPlacePage() {
               ? t("editPlace.coordsFailedTitle")
               : t("editPlace.coordsPendingTitle")}
           </div>
-          <p className="mt-1">
+          <p className="mt-1 text-muted">
             {activeCoordsStatus === "failed"
               ? t("editPlace.coordsFailed")
               : t("editPlace.coordsPending")}

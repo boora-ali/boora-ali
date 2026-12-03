@@ -1,28 +1,25 @@
-import { useNavigate } from "react-router";
+import { useContext } from "react";
+import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
+import { MapPinOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AuthCtx } from "../contexts/auth";
 
+/** One sentence + one context-aware button (spec: page-layouts). */
 export default function NotFoundPage() {
-  const navigate = useNavigate();
+  const { t } = useTranslation();
+  // useContext directly: this page also renders outside AuthProvider (e.g. share errors in tests)
+  const user = useContext(AuthCtx)?.user ?? null;
+  const target = user ? "/places" : "/";
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
-      <div className="text-center">
-        <h1 className="text-6xl font-bold text-gray-300 mb-4">404</h1>
-        <h2 className="text-2xl font-semibold text-gray-700 mb-2">
-          Página não encontrada
-        </h2>
-        <p className="text-gray-500 mb-6 max-w-md">
-          O recurso que você está procurando não existe.
-        </p>
-        <div className="flex gap-3 justify-center">
-          <Button variant="secondary" onClick={() => navigate(-1)}>
-            Voltar
-          </Button>
-          <Button onClick={() => navigate("/places")}>
-            Ir para lugares
-          </Button>
-        </div>
-      </div>
-    </div>
+    <main className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-12 text-center">
+      <MapPinOff className="mb-4 h-10 w-10 text-muted" aria-hidden="true" />
+      <h1 className="text-2xl font-semibold text-text">{t("notFound.title")}</h1>
+      <p className="mt-2 max-w-md text-base text-muted">{t("notFound.description")}</p>
+      <Button asChild className="mt-6">
+        <Link to={target}>{user ? t("notFound.toDiary") : t("notFound.toHome")}</Link>
+      </Button>
+    </main>
   );
 }
