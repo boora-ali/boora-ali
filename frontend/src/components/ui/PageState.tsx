@@ -11,6 +11,7 @@ type Props = {
   loadingVariant?: "cards" | "detail";
   loadingNode?: ReactNode;
   errorNode?: ReactNode;
+  onRetry?: () => void;
   emptyNode?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
@@ -26,6 +27,7 @@ export function PageState({
   loadingVariant = "cards",
   loadingNode,
   errorNode,
+  onRetry,
   emptyNode,
   emptyTitle = "",
   emptyDescription,
@@ -38,7 +40,7 @@ export function PageState({
   }
 
   if (error) {
-    return errorNode ?? <ErrorMessage message={error} />;
+    return errorNode ?? <ErrorMessage message={error} onRetry={onRetry} />;
   }
 
   if (empty) {

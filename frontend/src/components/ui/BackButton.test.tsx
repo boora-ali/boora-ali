@@ -1,18 +1,36 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 
 import { BackButton } from "./BackButton";
 
-test("shows back and home actions", () => {
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => ({ "common.back": "Voltar" })[key] ?? key }),
+}));
+
+test("shows a single back control and no separate home button", () => {
   render(
     <MemoryRouter>
       <BackButton />
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole("button", { name: /back/i })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /home/i })).toBeInTheDocument();
+  expect(screen.getAllByRole("button")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Voltar" })).toBeInTheDocument();
+});
+
+test("without in-app history it goes to the logical parent (fallback)", () => {
+  render(
+    <MemoryRouter initialEntries={["/places/new"]}>
+      <Routes>
+        <Route path="/places/new" element={<BackButton fallbackTo="/places" />} />
+        <Route path="/places" element={<p>Meu diário</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+  expect(screen.getByText("Meu diário")).toBeInTheDocument();
 });
 
 test("checks whether navigation is allowed before going back", () => {
@@ -23,7 +41,6 @@ test("checks whether navigation is allowed before going back", () => {
     </MemoryRouter>,
   );
 
-  fireEvent.click(screen.getByRole("button", { name: /back/i }));
-
+  fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
   expect(onBeforeNavigate).toHaveBeenCalledOnce();
 });

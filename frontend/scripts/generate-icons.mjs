@@ -21,8 +21,8 @@ const root = resolve(__dirname, "..");
 const svgPath = resolve(root, "public/bora-ali-mark.svg");
 const svgBuffer = readFileSync(svgPath);
 
-// Fundo creme da marca — mesma cor usada no CSS (--color-background)
-const BG = { r: 250, g: 247, b: 242, alpha: 1 };
+// Fundo off-white da marca — mesma cor do CSS (--color-background: #FBF8F5)
+const BG = { r: 251, g: 248, b: 245, alpha: 1 };
 
 async function generate(outPath, size, padding = 0) {
   const inner = size - padding * 2;
@@ -49,10 +49,11 @@ async function generate(outPath, size, padding = 0) {
   console.log(`✓ ${outPath.replace(root + "/", "")} (${size}×${size}${padding ? `, padding ${padding}px` : ""})`);
 }
 
-await generate(resolve(root, "public/icon-192.png"), 192);
-await generate(resolve(root, "public/icon-512.png"), 512);
+// Ícones padrão: respiro de ~8% para o pin não encostar nas bordas
+await generate(resolve(root, "public/icon-192.png"), 192, 16);
+await generate(resolve(root, "public/icon-512.png"), 512, 40);
 
-// Maskable: safe zone = 80% do total → padding = 10% de 512 = ~51px
-await generate(resolve(root, "public/icon-maskable-512.png"), 512, 51);
+// Maskable: safe zone = círculo de 80% → o pin inteiro cabe com padding de ~16% (80px)
+await generate(resolve(root, "public/icon-maskable-512.png"), 512, 80);
 
 console.log("\nÍcones gerados com sucesso.");

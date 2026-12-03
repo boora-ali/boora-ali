@@ -52,7 +52,7 @@ test("shows error message when visit fails to load", async () => {
     </MemoryRouter>
   );
   await waitFor(() =>
-    expect(screen.getByText(/failed to load the visit/i)).toBeInTheDocument()
+    expect(screen.getByText(/could not load the visit/i)).toBeInTheDocument()
   );
 });
 

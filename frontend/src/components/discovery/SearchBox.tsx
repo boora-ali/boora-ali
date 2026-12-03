@@ -69,10 +69,10 @@ export function SearchBox({
         <div
           role="region"
           aria-label={t("discovery.search.placeholder")}
-          className="mt-2 max-h-96 overflow-y-auto border-[3px] border-foreground bg-surface p-3 shadow-[6px_6px_0_var(--color-shadow)] space-y-4"
+          className="mt-2 max-h-96 overflow-y-auto border border-border bg-surface p-3 shadow-soft space-y-4 rounded-lg"
         >
           {isLoading && (
-            <div className="flex items-center gap-2 py-2 text-xs font-bold text-muted">
+            <div className="flex items-center gap-2 py-2 text-xs font-medium text-muted">
               <LoadingSpinner className="h-4 w-4" />
               {t("common.loading")}
             </div>
@@ -80,7 +80,7 @@ export function SearchBox({
 
           {/* Section 1: In your diary */}
           <section aria-label={t("discovery.search.inYourDiary")}>
-            <h3 className="text-xs font-black uppercase tracking-wider text-muted">
+            <h3 className="text-xs font-semibold text-muted">
               {t("discovery.search.inYourDiary")}
             </h3>
             {data && data.diary.length > 0 ? (
@@ -89,7 +89,7 @@ export function SearchBox({
                   <li key={place.public_id}>
                     <Link
                       to={`/places/${place.public_id}`}
-                      className="flex items-center justify-between border-[2px] border-foreground bg-background px-3 py-2 text-sm font-bold text-text hover:border-primary"
+                      className="flex items-center justify-between border border-border bg-background px-3 py-2 text-sm font-medium text-text hover:border-primary rounded-lg"
                     >
                       <span className="truncate">{place.name}</span>
                       <span className="ml-2 shrink-0 text-xs font-semibold text-muted">
@@ -108,7 +108,7 @@ export function SearchBox({
 
           {/* Section 2: Around you */}
           <section aria-label={t("discovery.search.aroundYou")}>
-            <h3 className="text-xs font-black uppercase tracking-wider text-muted">
+            <h3 className="text-xs font-semibold text-muted">
               {t("discovery.search.aroundYou")}
             </h3>
             {isShortQuery ? (
@@ -130,14 +130,14 @@ export function SearchBox({
                   return (
                     <li
                       key={place.external_id}
-                      className="flex items-center justify-between gap-2 border-[2px] border-foreground bg-background px-3 py-2"
+                      className="flex items-center justify-between gap-2 border border-border bg-background px-3 py-2 rounded-lg"
                     >
                       <button
                         type="button"
                         onClick={() => onSelectPlace?.(place)}
                         className="min-w-0 flex-1 text-left"
                       >
-                        <p className="truncate text-sm font-bold text-text hover:text-primary">
+                        <p className="truncate text-sm font-medium text-text hover:text-primary">
                           {place.name}
                         </p>
                         <p className="truncate text-xs text-muted">
@@ -145,7 +145,7 @@ export function SearchBox({
                         </p>
                       </button>
                       {place.in_diary ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 border-[2px] border-foreground px-2 py-1 text-[10px] font-black uppercase text-text">
+                        <span className="inline-flex shrink-0 items-center gap-1 border border-border px-2 py-1 text-xs font-semibold text-text rounded-lg">
                           <Check className="h-3 w-3" aria-hidden="true" />
                           {t("discovery.inYourDiary")}
                         </span>

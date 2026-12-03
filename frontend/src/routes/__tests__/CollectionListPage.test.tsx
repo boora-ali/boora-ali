@@ -65,7 +65,7 @@ test("shows error state when list rejects", async () => {
   );
   // The error branch renders an ErrorMessage component
   await waitFor(() =>
-    expect(screen.getByText(/something went wrong/i)).toBeInTheDocument(),
+    expect(screen.getByText(/could not load your collections/i)).toBeInTheDocument(),
   );
 });
 
@@ -82,8 +82,39 @@ test("keeps collection creation recoverable when the request fails", async () =>
   await screen.findByText(/no collections yet/i);
   fireEvent.click(screen.getAllByRole("button", { name: /new collection/i })[0]);
   fireEvent.change(screen.getByRole("textbox", { name: /collection name/i }), { target: { value: "Coffee" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create collection" }));
 
-  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/something went wrong/i));
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/could not create the collection/i));
   expect(screen.getByRole("textbox", { name: /collection name/i })).toHaveValue("Coffee");
+});
+
+test("one primary 'New collection' action; delete lives in the overflow menu", async () => {
+  mockService.list.mockResolvedValueOnce(mockCollections as never);
+  render(
+    <MemoryRouter>
+      <CollectionListPage />
+    </MemoryRouter>,
+  );
+
+  await screen.findByText("Cafés favoritos");
+  expect(screen.getAllByRole("button", { name: /new collection/i })).toHaveLength(1);
+  expect(screen.getByRole("button", { name: /more actions for cafés favoritos/i })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /delete collection/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^back$/i })).not.toBeInTheDocument();
+});
+
+test("empty name shows an inline message instead of submitting", async () => {
+  mockService.list.mockResolvedValueOnce([]);
+  render(
+    <MemoryRouter>
+      <CollectionListPage />
+    </MemoryRouter>,
+  );
+
+  await screen.findByText(/no collections yet/i);
+  fireEvent.click(screen.getByRole("button", { name: /new collection/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Create collection" }));
+
+  expect(await screen.findByText("Enter the collection name")).toBeInTheDocument();
+  expect(mockService.create).not.toHaveBeenCalled();
 });

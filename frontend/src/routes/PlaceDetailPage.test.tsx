@@ -23,6 +23,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   ),
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   DropdownMenuGroup: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  DropdownMenuSeparator: () => <hr />,
   DropdownMenuItem: ({
     children,
     onSelect,
@@ -91,8 +92,8 @@ test("shows pending coordinates banner and disables map button", async () => {
       screen.getByText(/coordinates are being processed/i),
     ).toBeInTheDocument()
   );
-  expect(screen.queryByRole("button", { name: "View on Maps" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "View on Maps" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open on map" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Open on map" })).toBeInTheDocument();
 });
 
 test("polls pending coordinates until the worker resolves them", async () => {
@@ -115,10 +116,10 @@ test("polls pending coordinates until the worker resolves them", async () => {
   expect(
     await screen.findByText(/coordinates are being processed/i),
   ).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "View on Maps" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open on map" })).not.toBeInTheDocument();
 
   await waitFor(
-    () => expect(screen.getByRole("button", { name: "View on Maps" })).toBeEnabled(),
+    () => expect(screen.getByRole("button", { name: "Open on map" })).toBeEnabled(),
     { timeout: 2000 },
   );
   expect(screen.queryByText(/coordinates are being processed/i)).not.toBeInTheDocument();
@@ -139,8 +140,8 @@ test("shows failed coordinates banner and disables map button", async () => {
       screen.getByText(/could not extract coordinates/i),
     ).toBeInTheDocument()
   );
-  expect(screen.queryByRole("button", { name: "View on Maps" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "View on Maps" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open on map" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Open on map" })).toBeInTheDocument();
 });
 
 test("opens the map modal when coordinates are resolved", async () => {
@@ -154,8 +155,8 @@ test("opens the map modal when coordinates are resolved", async () => {
 
   renderDetail();
 
-  await waitFor(() => expect(screen.getByRole("button", { name: "View on Maps" })).toBeEnabled());
-  fireEvent.click(screen.getByRole("button", { name: "View on Maps" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Open on map" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Open on map" }));
 
   expect(await screen.findByRole("dialog")).toBeInTheDocument();
   expect(screen.getByTitle("Café X")).toHaveAttribute(
@@ -299,7 +300,7 @@ test("renders common xss payloads as plain text and keeps links safe", async () 
   expect(screen.getByText(`<script>alert(1)</script>`)).toBeInTheDocument();
   expect(screen.getByText(`"><img src=x onerror=alert(1)>`)).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /instagram/i })).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /view on maps/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /open on map/i })).toBeInTheDocument();
 });
 
 test("refreshes the imported place until cover photo arrives", async () => {
@@ -354,7 +355,44 @@ test("edit link navigates to edit page", async () => {
 
   await screen.findByText("Café X");
 
-  fireEvent.click(screen.getByRole("link", { name: /edit/i }));
+  fireEvent.click(screen.getByRole("button", { name: /edit/i }));
 
-  await waitFor(() => expect(screen.getByText("EDIT PAGE")).toBeInTheDocument());
+  expect(navigateSpy).toHaveBeenCalledWith("/places/place-1/edit");
+});
+
+test("title area has exactly two controls: Add visit + the more-actions menu", async () => {
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    ...basePlace,
+    coords_status: "resolved",
+    latitude: "-3.1",
+    longitude: "-60",
+    instagram_url: "https://instagram.com/cafex",
+  });
+
+  renderDetail();
+  await screen.findByRole("heading", { level: 1, name: "Café X" });
+
+  const actions = screen.getByTestId("place-detail-actions");
+  // trigger + add link (dropdown content is inlined by the mock, so count the visible pair)
+  expect(within(actions).getByRole("link", { name: /add visit/i })).toBeInTheDocument();
+  expect(within(actions).getByRole("button", { name: /more actions for café x/i })).toBeInTheDocument();
+
+  // map + instagram live in the About section, not in the header
+  const about = screen.getByRole("region", { name: "About" });
+  expect(within(about).getByRole("button", { name: "Open on map" })).toBeInTheDocument();
+  expect(within(about).getByRole("link", { name: /instagram/i })).toBeInTheDocument();
+});
+
+test("delete confirmation focuses Cancel first (safe default)", async () => {
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    ...basePlace,
+    coords_status: "resolved",
+  });
+
+  renderDetail();
+  await screen.findByText("Café X");
+  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+
+  const dialog = await screen.findByRole("dialog");
+  await waitFor(() => expect(within(dialog).getByRole("button", { name: /cancel/i })).toHaveFocus());
 });

@@ -21,14 +21,12 @@ import { LanguageToggle } from "../components/ui/LanguageToggle";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
 import { LoadingSpinner } from "../components/ui/LoadingSpinner";
-import { LottieState } from "../components/ui/LottieState";
 import { reportApiError } from "../utils/form-api-error";
 import { SESSION_INVALIDATED_KEY } from "../utils/constants";
-import { Footer } from "../components/layout/Footer";
+import { AuthDivider, AuthLayout, AuthNotice } from "../components/auth/AuthLayout";
 import { discoveryService } from "../services/discovery.service";
 import { setCachedDiscoveryConfig } from "../hooks/useDiscovery";
 import { loginSchema, type LoginFormValues } from "../schemas/auth";
-import "./AuthPage.css";
 
 export default function LoginPage() {
   const { t } = useTranslation();
@@ -98,49 +96,20 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="auth-page">
+    <>
       <Helmet>
         <title>Boora Ali — Entre na sua conta</title>
         <meta name="description" content="Acesse seu diário de lugares e experiências. Salve e reviva memórias dos lugares que você visitou." />
         <link rel="canonical" href="https://booraali.com.br/login" />
       </Helmet>
-      <main className="auth-page__main">
-        <aside className="auth-page__aside">
-          <Link to="/" className="auth-page__brand">
-            Boora Ali
-          </Link>
-          <LottieState
-            animation="login-pin"
-            label="Boora Ali"
-            className="auth-page__hero-mark"
-          />
-          <div className="auth-page__aside-copy">
-            <p className="auth-page__eyebrow">BORA ALI / ENTRAR</p>
-            <h2>{t("auth.login.title")}</h2>
-            <p>{t("auth.login.subtitle")}</p>
-          </div>
-        </aside>
-        <section className="auth-page__form-area" aria-labelledby="login-title">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="auth-page__form space-y-5">
-              <div className="auth-page__title-row">
-                <h1 id="login-title" className="auth-page__title">{t("auth.login.title")}</h1>
-                <LottieState
-                  animation="login-pin"
-                  label="Boora Ali"
-                  className="auth-page__title-mark"
-                />
-              </div>
-              <p className="auth-page__subtitle">{t("auth.login.subtitle")}</p>
+      <AuthLayout titleId="login-title" title={t("auth.login.title")} subtitle={t("auth.login.subtitle")}>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5" noValidate>
             {showEmailSentMessage && (
-              <div className="auth-page__notice auth-page__notice--info">
-                {t("auth.login.emailSent")}
-              </div>
+              <AuthNotice>{t("auth.login.emailSent")}</AuthNotice>
             )}
             {showSessionMessage && (
-              <div className="auth-page__notice auth-page__notice--warning">
-                {t("auth.login.sessionExpired")}
-              </div>
+              <AuthNotice>{t("auth.login.sessionExpired")}</AuthNotice>
             )}
             <FormField
               control={form.control}
@@ -176,7 +145,9 @@ export default function LoginPage() {
               resetKey={turnstileReset}
             />
             {form.formState.errors.root && (
-              <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>
+              <p role="alert" className="rounded-md border border-border bg-surface p-3 text-sm text-text">
+                {form.formState.errors.root.message}
+              </p>
             )}
             <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting && (
@@ -184,6 +155,7 @@ export default function LoginPage() {
               )}
               {t("auth.login.submit")}
             </Button>
+            <AuthDivider label={t("auth.or")} />
             <GoogleSignInButton
               onSuccess={async (idToken) => {
                 try {
@@ -199,20 +171,18 @@ export default function LoginPage() {
                 }
               }}
             />
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-sm text-muted">
               {t("auth.login.noAccount")}{" "}
-              <Link to="/register" className="font-semibold text-primary">
+              <Link to="/register" className="font-medium text-primary underline-offset-4 hover:underline">
                 {t("auth.login.register")}
               </Link>
             </p>
             <div className="flex justify-center pt-1">
               <LanguageToggle />
             </div>
-            </form>
-          </Form>
-        </section>
-      </main>
-      <Footer />
-    </div>
+          </form>
+        </Form>
+      </AuthLayout>
+    </>
   );
 }

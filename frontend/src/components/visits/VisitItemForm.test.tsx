@@ -46,7 +46,7 @@ test("submit with empty name shows validation error", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
   await waitFor(() =>
-    expect(screen.getByText("Name is required")).toBeInTheDocument(),
+    expect(screen.getByText("Enter the item name")).toBeInTheDocument(),
   );
 });
 

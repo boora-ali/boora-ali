@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Share2, Trash2 } from "lucide-react";
+import { ExternalLink, ImageIcon, Share2, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import type { Place } from "../../types/place";
-import { getMapsHref, sanitizeUrl } from "../../utils/url";
-import { UtensilsCrossed } from "lucide-react";
 import { ImageWithSpinner } from "../ui/ImageWithSpinner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { placeMetaLine } from "../../utils/place-meta";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -17,33 +16,26 @@ import {
 } from "../ui/context-menu";
 import { placesService } from "../../services/places.service";
 import { shareService } from "../../services/share.service";
-import { toast } from "sonner";
 
 interface PlaceCardProps {
   place: Place;
+  /** Kept for API compatibility; cards no longer stagger-animate. */
   index?: number;
   onDeleted?: () => void;
 }
 
-const STATUS_SHADOW_CLASSES: Record<Place["status"], string> = {
-  want_to_visit: "shadow-[6px_6px_0_#2563eb] hover:shadow-[4px_4px_0_#2563eb] dark:shadow-[6px_6px_0_#5b7cce] dark:hover:shadow-[4px_4px_0_#5b7cce]",
-  visited: "shadow-[6px_6px_0_#f59e0b] hover:shadow-[4px_4px_0_#f59e0b] dark:shadow-[6px_6px_0_#d5a43e] dark:hover:shadow-[4px_4px_0_#d5a43e]",
-  favorite: "shadow-[6px_6px_0_#e03a3e] hover:shadow-[4px_4px_0_#e03a3e] dark:shadow-[6px_6px_0_#e35b5e] dark:hover:shadow-[4px_4px_0_#e35b5e]",
-  would_not_return: "shadow-[6px_6px_0_#000000] hover:shadow-[4px_4px_0_#000000] dark:shadow-[6px_6px_0_#b8ad9d] dark:hover:shadow-[4px_4px_0_#b8ad9d]",
-};
-
-export function PlaceCard({ place, index = 0, onDeleted }: PlaceCardProps) {
+/**
+ * Photo-first card (spec: screen-focus): photo, name, one meta line. Secondary actions
+ * (map, Instagram) live on the place page; share/delete stay in the long-press menu.
+ */
+export function PlaceCard({ place, onDeleted }: PlaceCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [sharing, setSharing] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
-  const mapsHref = getMapsHref({
-    mapsUrl: place.maps_url,
-    latitude: place.latitude,
-    longitude: place.longitude,
-  });
+  const meta = placeMetaLine(place);
+  const href = `/places/${place.public_id}`;
 
   async function handleShare() {
     if (sharing) return;
@@ -68,13 +60,13 @@ export function PlaceCard({ place, index = 0, onDeleted }: PlaceCardProps) {
   async function handleDelete() {
     if (deleting) return;
     setDeleting(true);
-    setDeleteError("");
     try {
       await placesService.remove(place.public_id);
       setDeleteConfirmOpen(false);
+      toast.success(t("placeDetail.deletedToast"));
       onDeleted?.();
     } catch {
-      setDeleteError(t("common.error"));
+      toast.error(t("common.error"));
     } finally {
       setDeleting(false);
     }
@@ -83,82 +75,37 @@ export function PlaceCard({ place, index = 0, onDeleted }: PlaceCardProps) {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <article
-          onClick={() => navigate(`/places/${place.public_id}`)}
-          className={`group cursor-pointer select-none overflow-hidden border-[3px] border-black bg-surface text-text transition-[transform,box-shadow] duration-150 hover:translate-x-[2px] hover:translate-y-[2px] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-current touch-manipulation dark:border-[color:var(--color-border)] [-webkit-touch-callout:none] ${STATUS_SHADOW_CLASSES[place.status]}`}
-          style={{ animationDelay: `${index * 55}ms` }}
-        >
-          <div className="relative overflow-hidden">
-            <ImageWithSpinner
-              src={place.cover_photo || undefined}
-              alt={place.name}
-              wrapperClassName="w-full h-44"
-              className="h-44 w-full object-cover group-hover:scale-105 transition-transform duration-500"
-              spinnerClassName="rounded-none"
-              fallback={
-                <div className="flex h-44 w-full items-center justify-center bg-background">
-                  <UtensilsCrossed className="h-10 w-10 text-muted opacity-25" />
-                </div>
-              }
-            />
-          </div>
+        <article className="group relative select-none overflow-hidden card-lift rounded-lg border border-border bg-surface text-text shadow-soft touch-manipulation [-webkit-touch-callout:none]">
+          <ImageWithSpinner
+            src={place.cover_photo || undefined}
+            alt=""
+            wrapperClassName="aspect-[4/3] w-full"
+            className="aspect-[4/3] w-full object-cover"
+            spinnerClassName="rounded-none"
+            fallback={
+              <div className="flex aspect-[4/3] w-full items-center justify-center bg-secondary">
+                <ImageIcon className="h-8 w-8 text-muted/60" aria-hidden="true" />
+              </div>
+            }
+          />
 
-          <div className="space-y-3 p-4">
-            <div>
-              <h3 className="font-fraunces font-semibold text-[1.05rem] leading-snug truncate text-text">
+          <div className="p-3 sm:p-4">
+            <h3 className="truncate text-base font-semibold leading-snug">
+              <Link
+                to={href}
+                className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-has-[:focus-visible]:underline"
+              >
                 {place.name}
-              </h3>
-              <p className="text-muted text-sm mt-0.5 truncate">{place.categories?.map((category) => category.name).join(", ") || place.category}</p>
-              {place.address && (
-                <p className="text-muted text-xs mt-1 truncate">{place.address}</p>
-              )}
-              {place.notes && (
-                <p className="mt-2 line-clamp-2 text-sm text-text/90">{place.notes}</p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {sanitizeUrl(place.instagram_url) && (
-                <a
-                  href={sanitizeUrl(place.instagram_url)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 border-[3px] border-border bg-background px-2.5 py-1.5 text-xs font-bold text-text shadow-[3px_3px_0_var(--color-shadow)] transition-[transform,box-shadow] hover:translate-x-px hover:translate-y-px hover:shadow-[2px_2px_0_var(--color-shadow)]"
-                  aria-label={t("placeDetail.instagram")}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-none stroke-current stroke-2">
-                    <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="4.5" />
-                    <circle cx="12" cy="12" r="3.5" />
-                    <circle cx="17.5" cy="6.5" r="0.75" />
-                  </svg>
-                  {t("placeDetail.instagram")}
-                </a>
-              )}
-
-              {mapsHref && (
-                <a
-                  href={mapsHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 border-[3px] border-border bg-background px-2.5 py-1.5 text-xs font-bold text-text shadow-[3px_3px_0_var(--color-shadow)] transition-[transform,box-shadow] hover:translate-x-px hover:translate-y-px hover:shadow-[2px_2px_0_var(--color-shadow)]"
-                  aria-label={t("placeDetail.maps")}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-none stroke-current stroke-2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                  </svg>
-                  {t("placeDetail.maps")}
-                </a>
-              )}
-            </div>
+              </Link>
+            </h3>
+            {meta && <p className="mt-0.5 truncate text-sm text-muted">{meta}</p>}
           </div>
+          <span className="pointer-events-none absolute inset-0 rounded-lg ring-ring group-has-[:focus-visible]:ring-2" aria-hidden="true" />
         </article>
       </ContextMenuTrigger>
 
-        <ContextMenuContent>
-        <ContextMenuItem onClick={() => navigate(`/places/${place.public_id}`)}>
+      <ContextMenuContent>
+        <ContextMenuItem onClick={() => navigate(href)}>
           <ExternalLink className="mr-2 h-4 w-4" />
           {t("common.open")}
         </ContextMenuItem>
@@ -167,47 +114,22 @@ export function PlaceCard({ place, index = 0, onDeleted }: PlaceCardProps) {
           {t("share.button")}
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem
-          onClick={() => setDeleteConfirmOpen(true)}
-          className="text-danger focus:text-danger"
-        >
+        <ContextMenuItem onClick={() => setDeleteConfirmOpen(true)} className="text-danger focus:text-danger">
           <Trash2 className="mr-2 h-4 w-4" />
           {t("common.delete")}
         </ContextMenuItem>
       </ContextMenuContent>
 
-      <Dialog open={deleteConfirmOpen} onOpenChange={(open) => {
-        if (!deleting) setDeleteConfirmOpen(open);
-      }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("placeDetail.deleteConfirmTitle")}</DialogTitle>
-            <DialogDescription>{t("placeDetail.deleteConfirmMessage")}</DialogDescription>
-          </DialogHeader>
-          <div className="flex gap-2 pt-1">
-            <Button
-              type="button"
-              variant="secondary"
-              className="flex-1"
-              onClick={() => setDeleteConfirmOpen(false)}
-              disabled={deleting}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              className="flex-1"
-              onClick={() => void handleDelete()}
-              disabled={deleting}
-              aria-busy={deleting}
-            >
-              {t("common.delete")}
-            </Button>
-          </div>
-          {deleteError && <p role="alert" className="text-sm text-destructive">{deleteError}</p>}
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        title={t("placeDetail.deleteConfirmTitle")}
+        description={t("placeDetail.deleteConfirmMessage")}
+        confirmLabel={t("common.delete")}
+        destructive
+        pending={deleting}
+        onConfirm={handleDelete}
+      />
     </ContextMenu>
   );
 }

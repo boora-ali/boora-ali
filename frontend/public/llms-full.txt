@@ -2,7 +2,7 @@
 
 This file contains all documentation concatenated into a single file for easy consumption by LLMs.
 
-> Diário pessoal de lugares — registre lugares, visitas e experiências que valem lembrar
+> Seu diário de lugares — registre lugares, visitas e experiências que valem lembrar
 
 ## Table of Contents
 

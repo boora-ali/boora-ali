@@ -52,24 +52,24 @@ export function PlaceFilterPopover({ filters, onApply, search, onSearchChange, s
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="w-full border-[3px] border-border bg-surface px-4 py-2.5 pr-12 text-sm font-bold text-text shadow-[4px_4px_0_currentColor] placeholder:text-muted focus:outline-[3px] focus:outline-offset-2 focus:outline-primary"
+          className="w-full border border-border bg-surface px-4 py-2.5 pr-12 text-sm font-bold text-text shadow-soft placeholder:text-muted focus:outline-[3px] focus:outline-offset-2 focus:outline-primary rounded-lg"
         />
 
         <Popover.Trigger asChild>
           <button
             type="button"
             aria-label={t("filters.title")}
-            className={`absolute right-2 flex h-8 w-8 items-center justify-center border-[3px] border-border shadow-[2px_2px_0_currentColor] transition-[transform,box-shadow,background-color,color] duration-150 focus:outline-[3px] focus:outline-offset-2 focus:outline-primary
-              ${open
-                ? "bg-primary text-white"
-                : activeCount > 0
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted hover:bg-muted/20 hover:text-text"
-              }`}
+            className={`absolute right-2 flex h-8 w-8 items-center justify-center border border-border focus:outline-[3px] focus:outline-offset-2 focus:outline-primary
+ ${open
+ ? "bg-primary text-white"
+ : activeCount > 0
+ ? "bg-primary/15 text-primary"
+ : "text-muted hover:bg-muted/20 hover:text-text"
+ } rounded-lg`}
           >
             <SlidersHorizontal className="h-4 w-4" />
             {activeCount > 0 && !open && (
-              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center border-2 border-border bg-primary text-[9px] font-bold text-white leading-none">
+              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center border-2 border-border bg-primary text-xs font-bold text-white leading-none">
                 {activeCount}
               </span>
             )}
@@ -81,7 +81,7 @@ export function PlaceFilterPopover({ filters, onApply, search, onSearchChange, s
         <Popover.Content
           align="end"
           sideOffset={6}
-          className="z-50 w-72 border-[3px] border-border bg-surface shadow-[6px_6px_0_currentColor] focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2"
+          className="z-50 w-72 border border-border bg-surface shadow-soft focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 rounded-lg"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border px-4 py-3">

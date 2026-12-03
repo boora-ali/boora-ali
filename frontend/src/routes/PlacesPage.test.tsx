@@ -40,17 +40,40 @@ beforeEach(() => {
 test("shows empty state when no places", async () => {
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   renderPage();
-  await waitFor(() => expect(screen.getByText(/no places yet/i)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/your diary is still empty/i)).toBeInTheDocument());
 });
 
-test("renders the Places heading with the neo-brutalist display treatment", async () => {
+test("standard page header: sentence-case title, one primary action, no brand heading", async () => {
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   renderPage();
 
-  const title = await screen.findByRole("heading", { name: "Boora Ali" });
-  expect(title).toHaveClass("font-[Impact,_Arial_Black,_system-ui,_sans-serif]");
-  expect(title).toHaveClass("uppercase");
-  expect(title.nextElementSibling).toHaveClass("uppercase");
+  const title = await screen.findByRole("heading", { level: 1, name: "My diary" });
+  expect(title.className).not.toMatch(/uppercase|Impact/);
+  expect(screen.queryByRole("heading", { name: "Boora Ali" })).not.toBeInTheDocument();
+  // only one primary-filled control in the header (empty-state CTA lives in the body)
+  const header = title.closest("header")!;
+  expect(header.querySelectorAll(".bg-primary")).toHaveLength(1);
+  // no bordered "near you" banner, only a quiet link
+  expect(screen.getByRole("link", { name: /see places near you/i })).toHaveAttribute("href", "/descobrir");
+  // no duplicate Collections button in the header
+  expect(screen.queryByRole("link", { name: /collections/i })).not.toBeInTheDocument();
+});
+
+test("status chips share one neutral style; only the active chip is primary", async () => {
+  (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
+  renderPage();
+
+  const group = await screen.findByRole("group", { name: "Filter by status" });
+  const chips = Array.from(group.querySelectorAll("button"));
+  expect(chips).toHaveLength(5);
+  const active = chips.filter((chip) => chip.classList.contains("bg-primary"));
+  expect(active).toHaveLength(1);
+  expect(active[0]).toHaveAttribute("aria-pressed", "true");
+  for (const chip of chips) expect(chip.className).not.toMatch(/blue|yellow|shadow-\[/);
+
+  fireEvent.click(screen.getByRole("button", { name: "Visited" }));
+  expect(screen.getByRole("button", { name: "Visited" })).toHaveClass("bg-primary");
+  expect(screen.getByRole("button", { name: "All" })).not.toHaveClass("bg-primary");
 });
 
 test("renders list of places", async () => {
@@ -77,7 +100,9 @@ test("renders list of places", async () => {
   (placesService.listMapPins as ReturnType<typeof vi.fn>).mockResolvedValue(places);
   renderPage();
   await waitFor(() => expect(screen.getByText("Padaria Bom Pão")).toBeInTheDocument());
-  fireEvent.click(screen.getByRole("button", { name: "Show map" }));
+  fireEvent.click(screen.getByRole("button", { name: "See on map" }));
+  expect(screen.queryByText("Padaria Bom Pão")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "See as list" })).toBeInTheDocument();
   await waitFor(() => expect(screen.getByText("1 saved pins")).toBeInTheDocument());
   expect(screen.getByRole("button", { name: "Zoom map in" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Zoom map out" })).toBeInTheDocument();
@@ -90,36 +115,11 @@ test("renders list of places", async () => {
   await waitFor(() => expect(placesService.list).toHaveBeenCalledTimes(2));
 });
 
-test("leaves room around cards for their external status shadows", async () => {
-  const places = [{
-    public_id: "place-shadow",
-    name: "Lugar com sombra",
-    category: "café",
-    address: "",
-    status: "want_to_visit",
-    created_at: "",
-    updated_at: "",
-  }];
-  (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue({
-    count: 1,
-    next: null,
-    previous: null,
-    results: places,
-  });
-
-  renderPage();
-
-  const card = await screen.findByRole("article");
-  expect(card.parentElement).toHaveClass("gap-6");
-  expect(card.parentElement).toHaveClass("pr-3");
-  expect(card.parentElement).toHaveClass("pb-3");
-});
-
 test("filters places by status when clicking Visited", async () => {
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   renderPage();
 
-  await waitFor(() => expect(screen.getByText(/no places yet/i)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/your diary is still empty/i)).toBeInTheDocument());
 
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   fireEvent.click(screen.getByRole("button", { name: /visited/i }));
@@ -131,23 +131,11 @@ test("filters places by status when clicking Visited", async () => {
   );
 });
 
-test("shows each status filter with its semantic border", async () => {
-  (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
-  renderPage();
-
-  await waitFor(() => expect(screen.getByText(/no places yet/i)).toBeInTheDocument());
-
-  expect(screen.getByRole("button", { name: /want to visit/i })).toHaveClass("border-blue-600");
-  expect(screen.getByRole("button", { name: /visited/i })).toHaveClass("border-yellow-500");
-  expect(screen.getByRole("button", { name: /favorite/i })).toHaveClass("border-primary");
-  expect(screen.getByRole("button", { name: /would not return/i })).toHaveClass("border-foreground");
-});
-
 test("fills the selected All filter so its white label stays readable", async () => {
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   renderPage();
 
-  await waitFor(() => expect(screen.getByText(/no places yet/i)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/your diary is still empty/i)).toBeInTheDocument());
 
   const allButton = screen.getByRole("button", { name: "All" });
   expect(allButton).toHaveClass("bg-primary");
@@ -158,7 +146,7 @@ test("searches places by text input", async () => {
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   renderPage();
 
-  await waitFor(() => expect(screen.getByText(/no places yet/i)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/your diary is still empty/i)).toBeInTheDocument());
 
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   fireEvent.change(screen.getByPlaceholderText(/search/i), {
@@ -176,7 +164,7 @@ test("shows empty search state when search returns no results", async () => {
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   renderPage();
 
-  await waitFor(() => expect(screen.getByText(/no places yet/i)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/your diary is still empty/i)).toBeInTheDocument());
 
   fireEvent.change(screen.getByPlaceholderText(/search/i), {
     target: { value: "xyznotfound" },
@@ -191,7 +179,11 @@ test("shows error message when API fails", async () => {
   );
   renderPage();
 
-  await waitFor(() => expect(screen.getByText(/failed to load places/i)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText("We could not load your places.")).toBeInTheDocument());
+
+  (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(screen.getByText(/your diary is still empty/i)).toBeInTheDocument());
 });
 
 test("redirects to /login when session is expired", async () => {

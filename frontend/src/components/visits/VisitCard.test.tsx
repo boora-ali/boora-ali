@@ -1,9 +1,21 @@
+import type React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, vi } from "vitest";
 import { VisitCard } from "./VisitCard";
 import { visitsService } from "../../services/visits.service";
 
 vi.mock("../../services/visits.service");
+
+// Inline the overflow menu so its items are directly clickable (Radix portals need pointer events).
+vi.mock("@/components/ui/dropdown-menu", () => ({
+  DropdownMenu: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  DropdownMenuSeparator: () => <hr />,
+  DropdownMenuItem: ({ children, onSelect }: { children: React.ReactNode; onSelect?: () => void }) => (
+    <button onClick={onSelect}>{children}</button>
+  ),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();

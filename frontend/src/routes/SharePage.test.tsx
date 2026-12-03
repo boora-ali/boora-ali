@@ -65,7 +65,7 @@ describe("SharePage", () => {
   test("shows loading state while fetching", () => {
     (shareService.getShare as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
     const { container } = renderShare();
-    expect(container.querySelector(".animate-pulse")).toBeInTheDocument();
+    expect(container.querySelector("[aria-hidden='true'].bg-secondary, .skeleton-shimmer, [class*='skeleton']")).toBeInTheDocument();
   });
 
   test("shows NotFound on error", async () => {
@@ -78,20 +78,18 @@ describe("SharePage", () => {
     (shareService.getShare as ReturnType<typeof vi.fn>).mockResolvedValue(shareData);
     renderShare();
     await waitFor(() => expect(screen.getByText("Café Bonito")).toBeInTheDocument());
-    expect(screen.getAllByText("café")).toHaveLength(2);
+    expect(screen.getByText("café")).toBeInTheDocument();
     expect(screen.getByText("Rua das Flores, 10")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /view on maps/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /open on map/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /instagram/i })).toBeInTheDocument();
   });
 
-  test("uses the Places neo-brutalist card treatment", async () => {
+  test("read-only layout: no edit controls, one primary action", async () => {
     (shareService.getShare as ReturnType<typeof vi.fn>).mockResolvedValue(shareData);
     renderShare();
-
-    const card = await screen.findByRole("article");
-    expect(card).toHaveClass("border-[3px]");
-    expect(card).toHaveClass("border-black");
-    expect(card).toHaveClass("shadow-[6px_6px_0_var(--color-shadow)]");
+    await screen.findByText("Café Bonito");
+    expect(screen.queryByRole("button", { name: /edit|delete|more actions/i })).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".bg-primary")).toHaveLength(1);
   });
 
   test("shows maps link from coordinates when shared place has no Maps URL", async () => {
@@ -104,7 +102,7 @@ describe("SharePage", () => {
     renderShare();
     await waitFor(() => expect(screen.getByText("Café Bonito")).toBeInTheDocument());
 
-    expect(screen.getByRole("link", { name: /view on maps/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /open on map/i })).toHaveAttribute(
       "href",
       "https://www.google.com/maps/search/?api=1&query=-3.1%2C-60",
     );
@@ -115,7 +113,8 @@ describe("SharePage", () => {
     (shareService.getShare as ReturnType<typeof vi.fn>).mockResolvedValue(shareData);
     renderShare();
     await waitFor(() => expect(screen.getByText("Café Bonito")).toBeInTheDocument());
-    const loginLink = screen.getByRole("link", { name: /sign in or register to add/i });
+    expect(screen.getByRole("link", { name: /create my diary/i })).toHaveAttribute("href", "/register");
+    const loginLink = screen.getByRole("link", { name: /^sign in$/i });
     expect(loginLink).toBeInTheDocument();
     expect(loginLink).toHaveAttribute("href", "/login?next=/share/abc123");
   });
@@ -125,7 +124,7 @@ describe("SharePage", () => {
     (shareService.getShare as ReturnType<typeof vi.fn>).mockResolvedValue(shareData);
     renderShare();
     await waitFor(() => expect(screen.getByText("Café Bonito")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: /add to my list/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /save to my diary/i })).toBeInTheDocument();
   });
 
   test("authenticated user can import place and navigates", async () => {
@@ -134,7 +133,7 @@ describe("SharePage", () => {
     (shareService.importShare as ReturnType<typeof vi.fn>).mockResolvedValue({ public_id: "place-xyz" });
     renderShare();
     await waitFor(() => expect(screen.getByText("Café Bonito")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: /add to my list/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save to my diary/i }));
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith("/places/place-xyz", {
         state: { refreshAfterImport: true },
@@ -150,7 +149,7 @@ describe("SharePage", () => {
     );
     renderShare();
     await waitFor(() => expect(screen.getByText("Café Bonito")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: /add to my list/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save to my diary/i }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(screen.queryByText(/você já tem este lugar na sua lista/i)).not.toBeInTheDocument();
   });
@@ -175,10 +174,10 @@ describe("SharePage", () => {
     renderShare();
 
     expect(await screen.findByText(`<img src=x onerror=alert(1)>`)).toBeInTheDocument();
-    expect(screen.getAllByText(`<script>alert(1)</script>`)).toHaveLength(2);
+    expect(screen.getByText(`<script>alert(1)</script>`)).toBeInTheDocument();
     expect(screen.getByText(`"><svg onload=alert(1)>`)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /instagram/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /view on maps/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /open on map/i })).toHaveAttribute(
       "href",
       "https://www.google.com/maps/search/?api=1&query=-3.1%2C-60",
     );

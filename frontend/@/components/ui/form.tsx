@@ -1,5 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import * as React from "react"
+import { CircleAlert } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
 import {
@@ -141,12 +143,17 @@ const FormDescription = React.forwardRef<
 })
 FormDescription.displayName = "FormDescription"
 
+const I18N_KEY = /^[a-zA-Z]+(?:\.[a-zA-Z]+)+$/
+
 const FormMessage = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? "") : children
+  const { t } = useTranslation()
+  const raw = error ? String(error?.message ?? "") : children
+  // Schemas may carry i18n keys (e.g. "placeForm.nameRequired"); plain text passes through.
+  const body = typeof raw === "string" && I18N_KEY.test(raw) ? t(raw) : raw
 
   if (!body) {
     return null
@@ -156,10 +163,12 @@ const FormMessage = React.forwardRef<
     <p
       ref={ref}
       id={formMessageId}
-      className={cn("text-sm font-medium text-destructive", className)}
+      role={error ? "alert" : undefined}
+      className={cn("flex items-start gap-1.5 text-sm text-destructive", className)}
       {...props}
     >
-      {body}
+      {error && <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+      <span>{body}</span>
     </p>
   )
 })

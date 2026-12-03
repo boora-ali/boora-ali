@@ -8,12 +8,12 @@ type FormSectionProps = {
 
 export function FormSection({ title, description, children }: FormSectionProps) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface/80 p-3">
+    <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:p-5">
       <div>
-        <h2 className="font-fraunces text-lg font-semibold leading-tight text-text">{title}</h2>
+        <h2 className="text-lg font-semibold leading-tight text-text">{title}</h2>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
-      <div className="flex flex-col gap-2.5">{children}</div>
+      <div className="flex flex-col gap-4">{children}</div>
     </section>
   );
 }
