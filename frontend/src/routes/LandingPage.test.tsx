@@ -14,29 +14,30 @@ function renderPage() {
 }
 
 describe("LandingPage", () => {
-  it("exibe a hero neo-brutalista e os CTAs principais", () => {
+  it("calm hero: new tagline, one primary 'Criar meu diário' plus a secondary 'Entrar'", () => {
     renderPage();
 
-    expect(
-      screen.getByRole("heading", { name: /vá\. viva\. guarde\./i }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /começar agora/i })).toHaveAttribute("href", "/register");
-    expect(screen.getAllByRole("link", { name: /entrar/i }).length).toBeGreaterThan(0);
+    const hero = screen.getByRole("heading", { level: 1, name: "Seu diário de lugares" });
+    expect(hero.className).not.toMatch(/uppercase/);
+    expect(screen.queryByText(/vá\. viva\. guarde\./i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/BOORA ALI/)).not.toBeInTheDocument();
+
+    const heroSection = hero.closest("section")!;
+    const createLinks = Array.from(heroSection.querySelectorAll("a")).filter((a) => /criar meu diário/i.test(a.textContent ?? ""));
+    expect(createLinks).toHaveLength(1);
+    expect(createLinks[0]).toHaveAttribute("href", "/register");
+    expect(heroSection.querySelectorAll("a.bg-primary")).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /^entrar$/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /como funciona/i })).toHaveAttribute("href", "#como-funciona");
-    expect(screen.getAllByRole("link", { name: /privacidade/i }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: /criar meu diário/i })).toHaveAttribute("href", "/register");
   });
 
-  it("organiza a landing em bandas editoriais com identidade do produto", () => {
-    renderPage();
+  it("has at most four sections and marks illustrations as decorative", () => {
+    const { container } = renderPage();
 
-    expect(screen.getByText("01")).toBeInTheDocument();
-    expect(screen.getByText("02")).toBeInTheDocument();
-    expect(screen.getByText("03")).toBeInTheDocument();
-    expect(screen.getByText("04")).toBeInTheDocument();
-    expect(screen.getByAltText(/cartão de lugar com título, categoria, endereço, notas, foto e tags/i)).toBeInTheDocument();
-    expect(screen.getByAltText(/mapa com rota marcada e cartão de lugar salvo/i)).toBeInTheDocument();
-    expect(screen.getByAltText(/cartões de privacidade e compartilhamento de um lugar/i)).toBeInTheDocument();
+    expect(container.querySelectorAll("section")).toHaveLength(4);
+    for (const alt of [/cartão de lugar com título/i, /cartões de privacidade/i, /diário aberto/i]) {
+      expect(screen.getByAltText(alt).closest("[data-decorative]")).not.toBeNull();
+    }
     expect(screen.getByText(/privado por padrão/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /como salvar lugares que quero visitar/i, level: 3 })).toBeInTheDocument();
   });

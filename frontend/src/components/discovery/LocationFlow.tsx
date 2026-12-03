@@ -76,11 +76,11 @@ export function LocationFlow({
 
   if (step === "locating") {
     return (
-      <div className="mx-auto my-10 max-w-md border-[3px] border-foreground bg-surface p-6 text-center shadow-[6px_6px_0_var(--color-shadow)]">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center border-[3px] border-foreground bg-primary text-primary-foreground">
+      <div className="mx-auto my-10 max-w-md border border-border bg-surface p-6 text-center shadow-soft rounded-lg">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-text">
           <LoadingSpinner className="h-5 w-5" />
         </div>
-        <p className="text-base font-bold text-text">
+        <p role="status" className="text-base text-text">
           {t("discovery.location.locating")}
         </p>
       </div>
@@ -91,15 +91,15 @@ export function LocationFlow({
     return (
       <section
         aria-label={t("discovery.location.explainerTitle")}
-        className="mx-auto my-8 max-w-lg border-[3px] border-foreground bg-surface p-6 shadow-[6px_6px_0_var(--color-shadow)]"
+        className="mx-auto my-8 max-w-lg border border-border bg-surface p-6 shadow-soft rounded-lg"
       >
-        <div className="mb-4 inline-flex h-12 w-12 items-center justify-center border-[3px] border-foreground bg-primary text-primary-foreground">
+        <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-text">
           <Navigation className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h2 className="text-2xl font-black uppercase tracking-tight text-text">
+        <h2 className="text-2xl font-semibold tracking-tight text-text">
           {t("discovery.location.explainerTitle")}
         </h2>
-        <p className="mt-2 text-sm font-medium leading-relaxed text-muted">
+        <p className="mt-2 text-base leading-relaxed text-muted">
           {t("discovery.location.explainerBody")}
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -128,12 +128,12 @@ export function LocationFlow({
   return (
     <section
       aria-label={t("discovery.location.deniedTitle")}
-      className="mx-auto my-8 max-w-lg border-[3px] border-foreground bg-surface p-6 shadow-[6px_6px_0_var(--color-shadow)]"
+      className="mx-auto my-8 max-w-lg border border-border bg-surface p-6 shadow-soft rounded-lg"
     >
-      <div className="mb-3 inline-flex h-11 w-11 items-center justify-center border-[3px] border-foreground bg-background text-text">
+      <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-text">
         <Search className="h-5 w-5" aria-hidden="true" />
       </div>
-      <h2 className="text-xl font-black uppercase tracking-tight text-text">
+      <h2 className="text-xl font-semibold tracking-tight text-text">
         {step === "denied"
           ? t("discovery.location.deniedTitle")
           : t("discovery.location.explainerTitle")}
@@ -160,12 +160,12 @@ export function LocationFlow({
       </form>
 
       {errorMsg && (
-        <p role="alert" className="mt-2 text-xs font-semibold text-danger">
+        <p role="alert" className="mt-2 text-sm text-destructive">
           {errorMsg}
         </p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t-[2px] border-foreground/20 pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Button
           type="button"
           variant="outline"

@@ -28,18 +28,18 @@ export function DatePicker({ "aria-label": ariaLabel, value = "", onChange }: Pr
         <button
           type="button"
           aria-label={ariaLabel}
-          className="flex h-11 w-full items-center gap-3 border-[3px] border-input bg-background px-3 text-left text-sm font-bold shadow-[3px_3px_0_var(--color-shadow)] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="flex h-11 w-full items-center gap-3 rounded-md border border-input bg-surface px-3 text-left text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <CalendarIcon className="size-4 shrink-0" />
           {selected ? format(selected, "dd/MM/yyyy", { locale }) : t("datePicker.placeholder")}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto border-[3px] border-border bg-surface p-0 shadow-[6px_6px_0_var(--color-shadow)]">
+      <PopoverContent align="start" className="w-auto rounded-lg border border-border bg-surface p-0 shadow-soft">
         <Calendar mode="single" selected={selected} onSelect={(date) => {
           onChange(date ? format(date, "yyyy-MM-dd") : "");
           setOpen(false);
         }} locale={locale} />
-        <div className="border-t-[3px] border-border p-2">
+        <div className="border-t border-border p-2">
           <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => onChange("")}>
             {t("datePicker.clear")}
           </Button>

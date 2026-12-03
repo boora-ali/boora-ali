@@ -44,8 +44,8 @@ export function BotpressChatToggle() {
           aria-label={label}
           className={`flex items-center justify-center rounded-lg p-1.5 transition-colors duration-150 ${
             mode === value
-              ? "bg-primary text-white shadow-sm"
-              : "text-text hover:bg-background"
+              ? "bg-secondary text-foreground"
+              : "text-muted hover:bg-secondary"
           }`}
         >
           {icon}

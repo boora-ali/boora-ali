@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Check, ChevronDown, Pencil, Trash2 } from "lucide-react";
+import { OverflowMenu } from "../ui/OverflowMenu";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { fmtDate, fmtRating, fmtPrice } from "../../utils/formatters";
 import { ImageWithSpinner } from "../ui/ImageWithSpinner";
 import { visitsService } from "../../services/visits.service";
@@ -70,7 +73,7 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
       await onDelete();
       setDeleteConfirmOpen(false);
     } catch {
-      setDeleteError(t("common.error"));
+      setDeleteError(t("visitCard.deleteError"));
     } finally {
       setDeleting(false);
     }
@@ -78,27 +81,26 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
 
   return (
     <Card className="p-4">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="font-semibold">{fmtDate(visit.visited_at)}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-semibold text-text">{fmtDate(visit.visited_at)}</p>
           {visit.would_return && (
-            <span className="text-xs text-success font-medium">{t("visitCard.wouldReturn")} ✓</span>
+            <span className="mt-0.5 inline-flex items-center gap-1 text-sm text-muted">
+              <Check className="h-4 w-4" aria-hidden="true" />
+              {t("visitCard.wouldReturn")}
+            </span>
           )}
         </div>
         {(onEdit || onDelete) && (
-          <div className="flex gap-2 shrink-0">
-            {onEdit && (
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={onEdit}
-                data-testid="visit-card-edit-button"
-              >
-                {t("visitCard.edit")}
-              </Button>
-            )}
-            {onDelete && <Button size="sm" variant="destructive" onClick={() => setDeleteConfirmOpen(true)}>{t("visitCard.delete")}</Button>}
-          </div>
+          <OverflowMenu
+            label={t("visitCard.actionsFor", { date: fmtDate(visit.visited_at) })}
+            items={[
+              ...(onEdit ? [{ label: t("visitCard.edit"), icon: Pencil, onSelect: onEdit }] : []),
+              ...(onDelete
+                ? [{ label: t("visitCard.delete"), icon: Trash2, destructive: true, onSelect: () => setDeleteConfirmOpen(true) }]
+                : []),
+            ]}
+          />
         )}
       </div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
@@ -113,9 +115,11 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
         <Button
           type="button"
           size="sm"
-          variant="secondary"
+          variant="ghost"
+          aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
         >
+          <ChevronDown className={open ? "rotate-180" : undefined} aria-hidden="true" />
           {open ? t("visitCard.hideDetails") : t("visitCard.details")}
         </Button>
         {loadingDetails && (
@@ -127,7 +131,7 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
           />
         )}
       </div>
-      {loadError && <p className="mt-2 text-sm text-danger">{loadError}</p>}
+      {loadError && <p role="alert" className="mt-2 text-sm text-text">{loadError}</p>}
       {open && visibleItems.length > 0 && (
         <div className="mt-3 border-t border-border pt-3">
           <ResponsiveCardCarousel
@@ -139,7 +143,7 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
             mobileColumns={2}
             desktopColumns={5}
             renderItem={(it) => (
-              <div className="overflow-hidden rounded-xl border border-border bg-surface text-sm">
+              <div className="overflow-hidden rounded-md border border-border bg-surface text-sm">
                 <button
                   type="button"
                   className="w-full cursor-zoom-in"
@@ -153,7 +157,7 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
                     className="h-24 w-full object-cover"
                     spinnerClassName="rounded-none"
                     fallback={
-                      <div className="flex h-24 w-full items-center justify-center bg-muted/10 text-xs text-muted">
+                      <div className="flex h-24 w-full items-center justify-center bg-secondary text-xs text-muted">
                         {t("visitCard.noPhoto")}
                       </div>
                     }
@@ -186,40 +190,18 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={deleteConfirmOpen} onOpenChange={(nextOpen) => {
-        if (!deleting) setDeleteConfirmOpen(nextOpen);
-      }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("visitCard.deleteConfirmTitle")}</DialogTitle>
-            <DialogDescription>{t("visitCard.deleteConfirmMessage")}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex gap-2 pt-1">
-              <Button
-                type="button"
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setDeleteConfirmOpen(false)}
-                disabled={deleting}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                className="flex-1"
-                onClick={() => void handleDelete()}
-                disabled={deleting}
-                aria-busy={deleting}
-              >
-                {t("visitCard.delete")}
-              </Button>
-            </div>
-            {deleteError && <p role="alert" className="text-sm text-destructive">{deleteError}</p>}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        title={t("visitCard.deleteConfirmTitle")}
+        description={t("visitCard.deleteConfirmMessage")}
+        confirmLabel={t("visitCard.delete")}
+        destructive
+        pending={deleting}
+        onConfirm={handleDelete}
+      >
+        {deleteError && <p role="alert" className="text-sm text-text">{deleteError}</p>}
+      </ConfirmDialog>
     </Card>
   );
 }

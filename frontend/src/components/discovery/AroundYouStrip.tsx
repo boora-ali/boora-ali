@@ -44,18 +44,18 @@ export function AroundYouStrip() {
   return (
     <section
       aria-label={t("discovery.aroundYou")}
-      className="border-[3px] border-foreground bg-surface p-4 shadow-[4px_4px_0_var(--color-shadow)] space-y-3"
+      className="border border-border bg-surface p-4 shadow-soft space-y-3 rounded-lg"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
-          <h2 className="text-xs font-black uppercase tracking-[0.12em] text-text">
+          <h2 className="text-xs font-semibold text-text">
             {t("discovery.aroundYou")}
           </h2>
         </div>
         <Link
           to="/descobrir"
-          className="text-xs font-black uppercase text-primary hover:underline"
+          className="text-xs font-semibold text-primary hover:underline"
         >
           {t("discovery.seeAll")}
         </Link>

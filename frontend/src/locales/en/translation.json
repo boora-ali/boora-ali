@@ -1,14 +1,14 @@
 {
   "auth": {
     "login": {
-      "title": "Boora Ali",
-      "subtitle": "Log places, visits, and experiences worth remembering.",
+      "title": "Sign in to your diary",
+      "subtitle": "Good to see you again.",
       "username": "Username",
       "password": "Password",
       "submit": "Sign in",
       "google": "Sign in with Google",
       "googleLoading": "Loading Google...",
-      "googleError": "Failed to start Google sign-in",
+      "googleError": "We could not open Google sign-in. Please try again.",
       "error": "Invalid credentials",
       "noAccount": "No account?",
       "register": "Register",
@@ -24,7 +24,7 @@
       "error": "Could not load the security check."
     },
     "register": {
-      "title": "Create account",
+      "title": "Create my diary",
       "username": "Username",
       "usernamePlaceholder": "johndoe",
       "email": "Email",
@@ -38,14 +38,15 @@
       "turnstileRequired": "Complete the security check.",
       "turnstileUnavailable": "The security check did not load. Reload the page and try again.",
       "termsAccept": "I have read and accept the",
-      "termsLink": "Terms of Use",
+      "termsLink": "Terms of use",
       "termsAnd": "and the",
-      "privacyLink": "Privacy Policy",
-      "termsRequired": "You must accept the Terms of Use and Privacy Policy to create an account."
+      "privacyLink": "Privacy policy",
+      "termsRequired": "You must accept the Terms of use and the Privacy policy to create an account.",
+      "subtitle": "It takes less than a minute."
     },
     "verifyEmail": {
       "loading": "Verifying your email...",
-      "successTitle": "Email verified!",
+      "successTitle": "Email verified",
       "successSubtitle": "Your account is active. You can now sign in.",
       "errorTitle": "Invalid or expired link",
       "errorGeneric": "Could not verify your email. Please try again.",
@@ -53,7 +54,8 @@
       "resend": "Resend verification email",
       "resentSuccess": "Email resent! Check your inbox.",
       "goToLogin": "Go to login"
-    }
+    },
+    "or": "or"
   },
   "filters": {
     "title": "Filter places",
@@ -67,20 +69,19 @@
     "any": "Any"
   },
   "places": {
-    "title": "Boora Ali",
-    "subtitle": "Your personal place journal",
-    "new": "+ New place",
+    "subtitle": "Places you saved and visited.",
+    "new": "New place",
     "logout": "Sign out",
     "search": "Search by name, category, or note...",
     "all": "All",
-    "error": "Failed to load places",
+    "error": "We could not load your places.",
     "page": "Page {{page}}",
     "previous": "← Previous",
     "next": "Next →",
     "map": {
       "title": "Places map",
-      "show": "Show map",
-      "hide": "Hide map",
+      "show": "See on map",
+      "hide": "See as list",
       "count": "{{count}} saved pins",
       "ariaLabel": "Map of saved places",
       "showPlace": "Show {{name}} on map",
@@ -92,13 +93,15 @@
       "webglUnavailable": "Map unavailable on this device (WebGL2 is not supported)."
     },
     "empty": {
-      "title": "No places yet",
-      "description": "Add your first place to get started."
+      "title": "Your diary is still empty",
+      "description": "A place is any spot you want to remember: a café, a square, a trail."
     },
     "emptySearch": {
       "title": "No places found",
       "description": "Try another name, category, or note."
-    }
+    },
+    "nearbyLink": "See places near you",
+    "filterByStatus": "Filter by status"
   },
   "pwa": {
     "install": "Install app",
@@ -119,14 +122,15 @@
   },
   "account": {
     "title": "Account",
-    "subtitle": "Update your details, profile photo, and password.",
+    "subtitle": "Your profile, app appearance, security and data.",
     "photoAlt": "Profile photo",
     "menu": {
       "open": "Open account menu",
       "account": "Account",
       "trash": "Trash",
       "language": "Language",
-      "logout": "Sign out"
+      "logout": "Sign out",
+      "appearance": "Appearance"
     },
     "profile": {
       "name": "Name",
@@ -169,6 +173,10 @@
       "withdraw": {
         "success": "Consent withdrawn. Account deletion has been scheduled.",
         "error": "Could not withdraw consent."
+      },
+      "withdrawConfirm": {
+        "title": "Withdraw consent?",
+        "description": "Without consent we cannot keep your account. It will be scheduled for deletion in 7 days."
       }
     },
     "delete": {
@@ -177,7 +185,7 @@
       "grace": "You have 7 days to change your mind — just log in again to cancel.",
       "button": "Delete my account",
       "deleting": "Deleting...",
-      "error": "Failed to request deletion. Please try again.",
+      "error": "We could not request the deletion right now. Please try again.",
       "scheduled": "Account scheduled for deletion in 7 days. Log in again to cancel.",
       "confirm": {
         "title": "Delete account permanently?",
@@ -185,6 +193,14 @@
         "password": "Confirm with your password",
         "action": "Yes, delete my account"
       }
+    },
+    "sections": {
+      "profile": "Profile",
+      "appearance": "Appearance",
+      "appearanceDescription": "Adjust the app so it feels comfortable for you. Saved on this device.",
+      "security": "Security",
+      "privacy": "Privacy and data",
+      "danger": "Danger zone"
     }
   },
   "placeDetail": {
@@ -194,7 +210,7 @@
     "deleteConfirmMessage": "Are you sure you want to delete this place?",
     "deleteConfirmRestore": "You can restore it from the trash.",
     "instagram": "Instagram",
-    "maps": "View on Maps",
+    "maps": "Open on map",
     "actions": "More actions",
     "coordsPending": "Coordinates are being processed. The map will appear soon.",
     "coordsFailed": "Could not extract coordinates. Edit the place and save again to retry.",
@@ -207,9 +223,13 @@
     },
     "visits": {
       "title": "Visits ({{count}})",
-      "add": "+ Add visit",
+      "add": "Add visit",
       "empty": "No visits yet."
-    }
+    },
+    "deletedToast": "Place moved to trash",
+    "about": "About",
+    "actionsFor": "More actions for {{name}}",
+    "openPhoto": "View larger photo"
   },
   "privacy": {
     "lgpd": {
@@ -263,7 +283,7 @@
       "retention": {
         "title": "4. Retention",
         "account": "Active account: while the account remains active.",
-        "content": "Journal content: while the account remains active or until you remove the item.",
+        "content": "Diary content: while the account remains active or until you remove the item.",
         "technical": "Logs and technical signals: for as long as needed for security, debugging, and operation.",
         "consent": "Consent records: while needed for proof and audit."
       },
@@ -283,7 +303,7 @@
     "category": "Category",
     "showAllCategories": "Show more ({{count}})",
     "showLessCategories": "Show less",
-    "categoryPlaceholder": "Restaurant, gym, museum...",
+    "categoryPlaceholder": "Choose categories",
     "address": "Address",
     "addressPlaceholder": "Street, number, neighborhood...",
     "instagram": "Instagram URL",
@@ -311,17 +331,17 @@
     "changePhoto": "Change photo",
     "uploadPhoto": "Upload photo",
     "removePhoto": "Remove photo",
-    "save": "Save",
-    "nameRequired": "Name is required",
-    "saveError": "Failed to save place",
+    "save": "Save place",
+    "nameRequired": "Enter the place name",
+    "saveError": "We could not save the place. Your data is still in the form.",
     "coverPreviewAlt": "Cover preview",
     "sections": {
-      "basic": "Basic information",
-      "basicDescription": "Name, category, and place status.",
+      "basic": "About the place",
+      "basicDescription": "Name, category and status.",
       "location": "Location",
       "locationDescription": "Address, Google Maps link, and map pin.",
-      "notes": "Notes and status",
-      "notesDescription": "What is worth remembering before coming back.",
+      "notes": "Notes",
+      "notesDescription": "What is worth remembering before going back.",
       "photo": "Photo",
       "photoDescription": "Cover image to recognize this place quickly."
     }
@@ -333,7 +353,7 @@
     "title": "Edit place",
     "coordsPendingTitle": "Coordinates processing",
     "coordsPending": "Stay on this screen. When extraction finishes, you will be taken to the place automatically.",
-    "coordsFailedTitle": "Failed to process coordinates",
+    "coordsFailedTitle": "We could not read the coordinates",
     "coordsFailed": "The Maps URL could not be resolved right now. Adjust the URL and save again."
   },
   "visitForm": {
@@ -348,21 +368,22 @@
     "visitPhotoAlt": "Visit photo",
     "consumedTitle": "Visit items",
     "consumedDescription": "Add each item with price, rating, and comments.",
-    "addConsumable": "+ Add item",
+    "addConsumable": "Add item",
     "save": "Save visit",
-    "saveError": "Failed to save visit",
-    "removeItemError": "Failed to remove item",
+    "saveError": "We could not save the visit. Your data is still in the form.",
+    "removeItemError": "We could not remove the item.",
     "removeItemTitle": "Remove item?",
     "newTitle": "New visit",
     "editTitle": "Edit visit",
-    "loadError": "Failed to load the visit",
+    "loadError": "We could not load the visit.",
     "sections": {
       "when": "When was it?",
       "experience": "How was the experience?",
       "notes": "Notes",
       "consumed": "What did you log?",
       "photo": "Visit photo"
-    }
+    },
+    "removeItemDescription": "The item leaves this visit when you save."
   },
   "status": {
     "want_to_visit": "Want to visit",
@@ -391,7 +412,9 @@
     "photo": "Photo",
     "itemPhotoAlt": "Item photo",
     "addTitle": "Add item",
-    "editTitle": "Edit item"
+    "editTitle": "Edit item",
+    "save": "Save item",
+    "nameRequired": "Enter the item name"
   },
   "visitCard": {
     "wouldReturn": "Would return",
@@ -406,7 +429,9 @@
     "details": "View items",
     "hideDetails": "Hide items",
     "empty": "No items recorded.",
-    "loadError": "Failed to load consumables"
+    "loadError": "We could not load the items.",
+    "actionsFor": "More actions for the visit on {{date}}",
+    "deleteError": "We could not delete the visit. Please try again."
   },
   "dateTimePicker": {
     "timeCaption": "Time",
@@ -429,11 +454,11 @@
     "humanMode": "Chat with human"
   },
   "footer": {
-    "terms": "Terms of Use",
-    "privacy": "Privacy Policy",
-    "dpo": "Data Protection Officer",
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "dpo": "Data protection officer",
     "contact": "Contact",
-    "feedback": "Suggestions / Report bug",
+    "feedback": "Ideas and bugs",
     "rights": "All rights reserved."
   },
   "feedback": {
@@ -463,17 +488,22 @@
     "delete": "Delete",
     "edit": "Edit",
     "remove": "Remove",
-    "open": "View journal",
+    "open": "Open",
     "back": "Back",
     "home": "Home",
     "unsavedChanges": "You have unsaved changes. Leave without saving?",
     "na": "N/A",
-    "photo": "Photo"
+    "photo": "Photo",
+    "moreActions": "More actions",
+    "tryAgain": "Try again",
+    "optional": "(optional)",
+    "loadingPage": "Loading"
   },
   "notifications": {
     "title": "Notifications",
     "markAllRead": "Mark all as read",
-    "empty": "No notifications"
+    "empty": "No notifications",
+    "unreadLabel": "Notifications, {{count}} unread"
   },
   "upload": {
     "invalidType": "Format not allowed. Use JPEG, PNG or WEBP.",
@@ -482,21 +512,23 @@
   "trash": {
     "title": "Trash",
     "subtitle": "Deleted places. Restore to recover them.",
-    "error": "Failed to load trash",
+    "error": "We could not load the trash.",
     "restore": "Restore",
     "restoring": "Restoring...",
     "deletedAt": "Deleted on {{date}}",
     "permanentDelete": "Delete permanently",
     "permanentDeleting": "Deleting...",
-    "permanentDeleteTitle": "Delete permanently",
-    "permanentDeleteMessage": "This action cannot be undone. The place and all its data will be permanently removed.",
+    "permanentDeleteTitle": "Delete forever?",
+    "permanentDeleteMessage": "The place and its visits will be removed. This cannot be undone.",
     "empty": {
-      "title": "Trash is empty",
-      "description": "No deleted places."
-    }
+      "title": "The trash is empty",
+      "description": "When you delete a place, it stays here for a while before it is removed."
+    },
+    "retention": "Deleted places stay here for {{days}} days. After that, they are removed for good.",
+    "purgeOn": "Removed on {{date}}",
+    "actionsFor": "More actions for {{name}}"
   },
   "collections": {
-    "title": "Collections",
     "new": "New collection",
     "places_count": "place(s)",
     "add_to": "Add to collection",
@@ -508,42 +540,67 @@
     "empty": "No collections yet",
     "empty_places": "No places in this collection",
     "empty_description": "No description",
-    "name_placeholder": "Collection name",
-    "description_placeholder": "Description (optional)",
+    "name_placeholder": "E.g. Cafés to work from",
+    "description_placeholder": "E.g. Quiet places with power outlets",
     "place_removed": "Place removed from collection",
     "share": "Share collection",
     "share_description": "Creates a public link with a frozen snapshot of the collection.",
     "snapshot_label": "Collection snapshot",
-    "save_button": "Save to my list",
+    "save_button": "Save to my diary",
     "saving": "Saving...",
-    "login_to_save": "Sign in or register to save",
+    "login_to_save": "Sign in to save to your diary",
     "save_error": "Could not save the collection.",
     "copy_link": "Copy link",
-    "copied": "Link copied!",
+    "copied": "Link copied",
     "revoke_share": "Revoke link",
     "share_error": "Could not create the collection link.",
     "share_revoke_error": "Could not revoke the link.",
     "share_revoked": "Link revoked.",
-    "copy_error": "Could not copy the link."
+    "copy_error": "Could not copy the link.",
+    "add_to_description": "Tap a collection to add or remove this place.",
+    "create": "Create collection",
+    "emoji_label": "Collection emoji",
+    "name_label": "Collection name",
+    "subtitle": "Groups of places you put together your way.",
+    "newDescription": "Give it a name and, if you like, an emoji.",
+    "description_label": "Description",
+    "nameRequired": "Enter the collection name",
+    "saveError": "We could not create the collection. What you typed is still here.",
+    "loadError": "We could not load your collections.",
+    "deleteError": "We could not delete the collection. Please try again.",
+    "createdToast": "Collection created",
+    "deletedToast": "Collection deleted",
+    "emptyDescription": "A collection groups places from your diary, like \"Cafés to work from\".",
+    "placesCount_one": "{{count}} place",
+    "placesCount_other": "{{count}} places",
+    "actionsFor": "More actions for {{name}}",
+    "emptyPlaces": "This collection has no places yet.",
+    "emptyPlacesDescription": "Open a place in your diary and use \"Add to collection\".",
+    "removePlaceNamed": "Remove {{name}} from collection"
   },
   "share": {
     "button": "Share",
     "copy_link": "Copy link",
-    "copied": "Link copied!",
+    "copied": "Link copied",
     "snapshot_label": "Shared place",
     "location_hint": "Location",
     "address_saved": "Address saved",
     "no_address": "No address saved",
     "no_coordinates": "No coordinates saved",
-    "import_button": "Add to my list",
-    "importing": "Adding...",
-    "login_to_import": "Sign in or register to add",
+    "import_button": "Save to my diary",
+    "importing": "Saving...",
+    "login_to_import": "Sign in to save to your diary",
     "import_error": "Could not add the place. Please try again.",
-    "view_maps": "View on Maps",
-    "view_instagram": "Instagram"
+    "view_maps": "Open on map",
+    "view_instagram": "Instagram",
+    "createDiary": "Create my diary",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "collectionLabel": "Shared collection",
+    "saveCollection": "Save to my diary"
   },
   "termsModal": {
-    "title": "Terms of Use",
+    "title": "Terms of use",
     "description": "To continue using Boora Ali, please read and accept our Terms of Use and Privacy Policy. You can open the documents below before accepting.",
     "accept": "I have read and accept the Terms of Use and Privacy Policy",
     "disclaimer": "By accepting, you confirm that you are at least 13 years old.",
@@ -551,12 +608,13 @@
   },
   "nav": {
     "discover": "Discover",
-    "diary": "Diary",
+    "diary": "My diary",
     "collections": "Collections",
-    "account": "Account"
+    "account": "Account",
+    "primary": "Main navigation",
+    "mobile": "Navigation"
   },
   "discovery": {
-    "title": "Discover",
     "subtitle": "Food spots around you, ranked by your taste.",
     "aroundYou": "Around you",
     "seeAll": "Open discovery",
@@ -564,7 +622,7 @@
     "searchThisArea": "Search this area",
     "save": "Save",
     "saving": "Saving...",
-    "savedToast": "Saved to your diary!",
+    "savedToast": "Saved to your diary",
     "saveError": "Could not save this place.",
     "inYourDiary": "In your diary",
     "openInDiary": "Open in diary",
@@ -622,5 +680,30 @@
       "externalResting": "External search is resting until tomorrow. Showing your diary results.",
       "externalUnavailable": "External search is unavailable right now. Showing your diary results."
     }
+  },
+  "calmMode": {
+    "label": "Calm mode",
+    "description": "No animations, no decorative images and softer colors. Applies to this device only."
+  },
+  "searchableSelect": {
+    "placeholder": "Choose an option",
+    "selectedCount": "{{count}} selected",
+    "search": "Search {{label}}",
+    "searchPlaceholder": "Type to filter",
+    "empty": "Nothing found",
+    "selected": "Selected",
+    "remove": "Remove {{label}}"
+  },
+  "unsavedChanges": {
+    "title": "Leave without saving?",
+    "description": "The changes you made in this form will be lost.",
+    "keepEditing": "Keep editing",
+    "leave": "Leave without saving"
+  },
+  "notFound": {
+    "title": "We could not find this page",
+    "description": "The address may be wrong or the content was removed.",
+    "toDiary": "Go to my diary",
+    "toHome": "Go to the home page"
   }
 }

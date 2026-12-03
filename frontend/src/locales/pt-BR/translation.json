@@ -1,14 +1,14 @@
 {
   "auth": {
     "login": {
-      "title": "Boora Ali",
-      "subtitle": "Registre locais, visitas e experiências que valem a pena lembrar.",
+      "title": "Entrar no seu diário",
+      "subtitle": "Que bom te ver de novo.",
       "username": "Usuário",
       "password": "Senha",
       "submit": "Entrar",
       "google": "Entrar com Google",
       "googleLoading": "Carregando Google...",
-      "googleError": "Falha ao iniciar login com Google",
+      "googleError": "Não conseguimos abrir o login com Google. Tente de novo.",
       "error": "Credenciais inválidas",
       "noAccount": "Não tem conta?",
       "register": "Criar conta",
@@ -24,7 +24,7 @@
       "error": "Não foi possível carregar a verificação de segurança."
     },
     "register": {
-      "title": "Criar conta",
+      "title": "Criar meu diário",
       "username": "Usuário",
       "usernamePlaceholder": "usuario_massa",
       "email": "E-mail",
@@ -38,14 +38,15 @@
       "turnstileRequired": "Conclua a verificação de segurança.",
       "turnstileUnavailable": "A verificação de segurança não carregou. Recarregue a página e tente novamente.",
       "termsAccept": "Li e aceito os",
-      "termsLink": "Termos de Uso",
+      "termsLink": "Termos de uso",
       "termsAnd": "e a",
-      "privacyLink": "Política de Privacidade",
-      "termsRequired": "Você precisa aceitar os Termos de Uso e a Política de Privacidade para criar uma conta."
+      "privacyLink": "Política de privacidade",
+      "termsRequired": "Você precisa aceitar os Termos de uso e a Política de privacidade para criar uma conta.",
+      "subtitle": "Leva menos de um minuto."
     },
     "verifyEmail": {
       "loading": "Verificando seu e-mail...",
-      "successTitle": "E-mail verificado!",
+      "successTitle": "E-mail verificado",
       "successSubtitle": "Sua conta está ativa. Agora você já pode entrar.",
       "errorTitle": "Link inválido ou expirado",
       "errorGeneric": "Não foi possível verificar o e-mail. Tente novamente.",
@@ -53,7 +54,8 @@
       "resend": "Reenviar e-mail de verificação",
       "resentSuccess": "E-mail reenviado! Verifique sua caixa de entrada.",
       "goToLogin": "Ir para o login"
-    }
+    },
+    "or": "ou"
   },
   "filters": {
     "title": "Filtrar lugares",
@@ -67,20 +69,19 @@
     "any": "Qualquer"
   },
   "places": {
-    "title": "Boora Ali",
-    "subtitle": "Seu diário pessoal de experiências",
-    "new": "+ Novo lugar",
+    "subtitle": "Lugares que você salvou e visitou.",
+    "new": "Novo lugar",
     "logout": "Sair",
     "search": "Buscar por nome, categoria ou observação...",
     "all": "Todos",
-    "error": "Falha ao carregar lugares",
+    "error": "Não conseguimos carregar seus lugares.",
     "page": "Página {{page}}",
     "previous": "← Anterior",
     "next": "Próxima →",
     "map": {
       "title": "Mapa dos lugares",
-      "show": "Mostrar mapa",
-      "hide": "Ocultar mapa",
+      "show": "Ver no mapa",
+      "hide": "Ver em lista",
       "count": "{{count}} pins cadastrados",
       "ariaLabel": "Mapa dos lugares cadastrados",
       "showPlace": "Mostrar {{name}} no mapa",
@@ -92,13 +93,15 @@
       "webglUnavailable": "Mapa indisponível neste dispositivo (WebGL2 não suportado)."
     },
     "empty": {
-      "title": "Nenhum lugar ainda",
-      "description": "Adicione seu primeiro lugar para começar."
+      "title": "Seu diário ainda está vazio",
+      "description": "Um lugar é qualquer canto que você quer lembrar: um café, uma praça, uma trilha."
     },
     "emptySearch": {
       "title": "Nenhum lugar encontrado",
       "description": "Tente buscar por outro nome, categoria ou observação."
-    }
+    },
+    "nearbyLink": "Ver lugares perto de você",
+    "filterByStatus": "Filtrar por status"
   },
   "pwa": {
     "install": "Instalar app",
@@ -119,14 +122,15 @@
   },
   "account": {
     "title": "Conta",
-    "subtitle": "Atualize seus dados, foto de perfil e senha.",
+    "subtitle": "Seu perfil, aparência do app, segurança e dados.",
     "photoAlt": "Foto de perfil",
     "menu": {
       "open": "Abrir menu da conta",
       "account": "Conta",
       "trash": "Lixeira",
       "language": "Idioma",
-      "logout": "Sair"
+      "logout": "Sair",
+      "appearance": "Aparência"
     },
     "profile": {
       "name": "Nome",
@@ -169,6 +173,10 @@
       "withdraw": {
         "success": "Consentimento revogado. A exclusão da conta foi agendada.",
         "error": "Não foi possível revogar o consentimento."
+      },
+      "withdrawConfirm": {
+        "title": "Revogar consentimento?",
+        "description": "Sem consentimento não podemos manter sua conta. Ela será agendada para exclusão em 7 dias."
       }
     },
     "delete": {
@@ -177,7 +185,7 @@
       "grace": "Você tem 7 dias para mudar de ideia — basta fazer login novamente para cancelar.",
       "button": "Excluir minha conta",
       "deleting": "Excluindo...",
-      "error": "Erro ao solicitar exclusão. Tente novamente.",
+      "error": "Não conseguimos pedir a exclusão agora. Tente de novo.",
       "scheduled": "Conta agendada para exclusão em 7 dias. Faça login novamente para cancelar.",
       "confirm": {
         "title": "Excluir conta permanentemente?",
@@ -185,6 +193,14 @@
         "password": "Confirme com sua senha",
         "action": "Sim, excluir minha conta"
       }
+    },
+    "sections": {
+      "profile": "Perfil",
+      "appearance": "Aparência",
+      "appearanceDescription": "Ajuste o app para ficar confortável para você. Fica salvo neste aparelho.",
+      "security": "Segurança",
+      "privacy": "Privacidade e dados",
+      "danger": "Zona de risco"
     }
   },
   "placeDetail": {
@@ -194,7 +210,7 @@
     "deleteConfirmMessage": "Tem certeza que deseja excluir este lugar?",
     "deleteConfirmRestore": "Você pode restaurá-lo pela lixeira.",
     "instagram": "Instagram",
-    "maps": "Ver no Maps",
+    "maps": "Abrir no mapa",
     "actions": "Mais ações",
     "coordsPending": "Coordenadas sendo processadas, o mapa aparecerá em breve.",
     "coordsFailed": "Não foi possível extrair coordenadas. Edite o lugar e salve novamente para tentar de novo.",
@@ -203,13 +219,17 @@
       "items": "Itens registrados",
       "avgRating": "Avaliação média",
       "totalSpent": "Total gasto",
-      "empty": "Adicione uma visita com itens para lembrar de como foi sua experiencia."
+      "empty": "Adicione uma visita com itens para lembrar de como foi."
     },
     "visits": {
       "title": "Visitas ({{count}})",
-      "add": "+ Adicionar visita",
+      "add": "Adicionar visita",
       "empty": "Nenhuma visita ainda."
-    }
+    },
+    "deletedToast": "Lugar movido para a lixeira",
+    "about": "Sobre",
+    "actionsFor": "Mais ações para {{name}}",
+    "openPhoto": "Ver foto ampliada"
   },
   "privacy": {
     "lgpd": {
@@ -283,7 +303,7 @@
     "category": "Categoria",
     "showAllCategories": "Mostrar mais ({{count}})",
     "showLessCategories": "Mostrar menos",
-    "categoryPlaceholder": "Restaurante, academia, museu...",
+    "categoryPlaceholder": "Escolha categorias",
     "address": "Endereço",
     "addressPlaceholder": "Rua, número, bairro...",
     "instagram": "URL do Instagram",
@@ -311,16 +331,16 @@
     "changePhoto": "Trocar foto",
     "uploadPhoto": "Enviar foto",
     "removePhoto": "Remover foto",
-    "save": "Salvar",
-    "nameRequired": "Nome é obrigatório",
-    "saveError": "Falha ao salvar lugar",
+    "save": "Salvar lugar",
+    "nameRequired": "Informe o nome do lugar",
+    "saveError": "Não conseguimos salvar o lugar. Seus dados continuam no formulário.",
     "coverPreviewAlt": "Prévia da capa",
     "sections": {
-      "basic": "Informações do local",
-      "basicDescription": "Nome, categoria e status do lugar.",
+      "basic": "Sobre o lugar",
+      "basicDescription": "Nome, categoria e status.",
       "location": "Localização",
       "locationDescription": "Endereço, link do Google Maps e pin no mapa.",
-      "notes": "Notas e status",
+      "notes": "Notas",
       "notesDescription": "O que vale lembrar antes de voltar.",
       "photo": "Foto",
       "photoDescription": "Imagem de capa para reconhecer o lugar rápido."
@@ -333,7 +353,7 @@
     "title": "Editar lugar",
     "coordsPendingTitle": "Coordenadas em processamento",
     "coordsPending": "Fique nesta tela. Quando a extração terminar, você será levado ao lugar automaticamente.",
-    "coordsFailedTitle": "Falha ao processar coordenadas",
+    "coordsFailedTitle": "Não conseguimos ler as coordenadas",
     "coordsFailed": "A URL do Maps não pôde ser resolvida agora. Ajuste a URL e salve novamente."
   },
   "visitForm": {
@@ -348,21 +368,22 @@
     "visitPhotoAlt": "Foto da visita",
     "consumedTitle": "Itens da visita",
     "consumedDescription": "Adicione cada item com preço, avaliação e comentários.",
-    "addConsumable": "+ Adicionar item",
+    "addConsumable": "Adicionar item",
     "save": "Salvar visita",
-    "saveError": "Falha ao salvar visita",
-    "removeItemError": "Falha ao remover item",
+    "saveError": "Não conseguimos salvar a visita. Seus dados continuam no formulário.",
+    "removeItemError": "Não conseguimos remover o item.",
     "removeItemTitle": "Remover item?",
     "newTitle": "Nova visita",
     "editTitle": "Editar visita",
-    "loadError": "Falha ao carregar a visita",
+    "loadError": "Não conseguimos carregar a visita.",
     "sections": {
       "when": "Quando foi?",
       "experience": "Como foi a experiência?",
       "notes": "Observações",
       "consumed": "O que registrou?",
       "photo": "Foto da visita"
-    }
+    },
+    "removeItemDescription": "O item sai desta visita quando você salvar."
   },
   "status": {
     "want_to_visit": "Quero visitar",
@@ -390,9 +411,10 @@
     "wouldOrderAgain": "Compraria/Faria de novo",
     "photo": "Foto",
     "itemPhotoAlt": "Foto do item",
-    "nameRequired": "Nome do item é obrigatório",
+    "nameRequired": "Informe o nome do item",
     "addTitle": "Adicionar item",
-    "editTitle": "Editar item"
+    "editTitle": "Editar item",
+    "save": "Salvar item"
   },
   "visitCard": {
     "wouldReturn": "Voltaria",
@@ -407,7 +429,9 @@
     "details": "Ver itens",
     "hideDetails": "Ocultar itens",
     "empty": "Nenhum item registrado.",
-    "loadError": "Falha ao carregar os consumíveis"
+    "loadError": "Não conseguimos carregar os itens.",
+    "actionsFor": "Mais ações para a visita de {{date}}",
+    "deleteError": "Não conseguimos excluir a visita. Tente de novo."
   },
   "dateTimePicker": {
     "timeCaption": "Horário",
@@ -430,11 +454,11 @@
     "humanMode": "Chat com humano"
   },
   "footer": {
-    "terms": "Termos de Uso",
-    "privacy": "Política de Privacidade",
-    "dpo": "Encarregado de Dados",
+    "terms": "Termos de uso",
+    "privacy": "Política de privacidade",
+    "dpo": "Encarregado de dados",
     "contact": "Contato",
-    "feedback": "Sugestões / Relatar bug",
+    "feedback": "Sugestões e bugs",
     "rights": "Todos os direitos reservados."
   },
   "feedback": {
@@ -457,24 +481,29 @@
   },
   "common": {
     "loading": "Carregando...",
-    "error": "Algo deu errado. Tente novamente.",
+    "error": "Algo deu errado. Tente de novo.",
     "save": "Salvar",
     "cancel": "Cancelar",
     "close": "Fechar",
     "delete": "Excluir",
     "edit": "Editar",
     "remove": "Remover",
-    "open": "Ver diário",
+    "open": "Abrir",
     "back": "Voltar",
     "home": "Início",
     "unsavedChanges": "Você tem alterações não salvas. Sair sem salvar?",
     "na": "N/A",
-    "photo": "Foto"
+    "photo": "Foto",
+    "moreActions": "Mais ações",
+    "tryAgain": "Tentar de novo",
+    "optional": "(opcional)",
+    "loadingPage": "Carregando"
   },
   "notifications": {
     "title": "Notificações",
     "markAllRead": "Marcar todas como lidas",
-    "empty": "Nenhuma notificação"
+    "empty": "Nenhuma notificação",
+    "unreadLabel": "Notificações, {{count}} não lidas"
   },
   "upload": {
     "invalidType": "Formato não permitido. Use JPEG, PNG ou WEBP.",
@@ -483,24 +512,26 @@
   "trash": {
     "title": "Lixeira",
     "subtitle": "Lugares excluídos. Restaure para recuperá-los.",
-    "error": "Falha ao carregar a lixeira",
+    "error": "Não conseguimos carregar a lixeira.",
     "restore": "Restaurar",
     "restoring": "Restaurando...",
     "deletedAt": "Excluído em {{date}}",
     "permanentDelete": "Excluir permanentemente",
     "permanentDeleting": "Excluindo...",
-    "permanentDeleteTitle": "Excluir permanentemente",
-    "permanentDeleteMessage": "Esta ação não pode ser desfeita. O lugar e todos os seus dados serão removidos para sempre.",
+    "permanentDeleteTitle": "Excluir para sempre?",
+    "permanentDeleteMessage": "O lugar e as visitas dele serão apagados. Isso não pode ser desfeito.",
     "empty": {
-      "title": "Lixeira vazia",
-      "description": "Nenhum lugar excluído."
-    }
+      "title": "A lixeira está vazia",
+      "description": "Quando você excluir um lugar, ele fica aqui por um tempo antes de sumir."
+    },
+    "retention": "Lugares excluídos ficam aqui por {{days}} dias. Depois disso, são apagados de vez.",
+    "purgeOn": "Apagado em {{date}}",
+    "actionsFor": "Mais ações para {{name}}"
   },
   "collections": {
-    "title": "Coleções",
     "new": "Nova coleção",
     "places_count": "lugar(es)",
-    "add_to": "Adicionar a coleção",
+    "add_to": "Adicionar à coleção",
     "in_collections": "Em {{count}} coleção(ões)",
     "remove_place": "Remover da coleção",
     "delete": "Excluir coleção",
@@ -509,42 +540,67 @@
     "empty": "Nenhuma coleção ainda",
     "empty_places": "Nenhum lugar nesta coleção",
     "empty_description": "Sem descrição",
-    "name_placeholder": "Nome da coleção",
-    "description_placeholder": "Descrição (opcional)",
+    "name_placeholder": "Ex.: Cafés para trabalhar",
+    "description_placeholder": "Ex.: Lugares tranquilos com tomada",
     "place_removed": "Lugar removido da coleção",
     "share": "Compartilhar coleção",
     "share_description": "Cria um link público com snapshot congelado da coleção.",
     "snapshot_label": "Snapshot da coleção",
-    "save_button": "Salvar na minha lista",
+    "save_button": "Salvar no meu diário",
     "saving": "Salvando...",
-    "login_to_save": "Entre ou cadastre-se para salvar",
+    "login_to_save": "Entre para salvar no seu diário",
     "save_error": "Não foi possível salvar a coleção.",
     "copy_link": "Copiar link",
-    "copied": "Link copiado!",
+    "copied": "Link copiado",
     "revoke_share": "Revogar link",
     "share_error": "Não foi possível criar o link da coleção.",
     "share_revoke_error": "Não foi possível revogar o link.",
     "share_revoked": "Link revogado.",
-    "copy_error": "Não foi possível copiar o link."
+    "copy_error": "Não foi possível copiar o link.",
+    "add_to_description": "Toque numa coleção para incluir ou tirar este lugar.",
+    "create": "Criar coleção",
+    "emoji_label": "Emoji da coleção",
+    "name_label": "Nome da coleção",
+    "subtitle": "Grupos de lugares que você monta do seu jeito.",
+    "newDescription": "Dê um nome e, se quiser, um emoji.",
+    "description_label": "Descrição",
+    "nameRequired": "Informe o nome da coleção",
+    "saveError": "Não conseguimos criar a coleção. O que você digitou continua aqui.",
+    "loadError": "Não conseguimos carregar suas coleções.",
+    "deleteError": "Não conseguimos excluir a coleção. Tente de novo.",
+    "createdToast": "Coleção criada",
+    "deletedToast": "Coleção excluída",
+    "emptyDescription": "Uma coleção junta lugares do seu diário, como \"Cafés para trabalhar\".",
+    "placesCount_one": "{{count}} lugar",
+    "placesCount_other": "{{count}} lugares",
+    "actionsFor": "Mais ações para {{name}}",
+    "emptyPlaces": "Esta coleção ainda não tem lugares.",
+    "emptyPlacesDescription": "Abra um lugar do seu diário e use \"Adicionar à coleção\".",
+    "removePlaceNamed": "Tirar {{name}} da coleção"
   },
   "share": {
     "button": "Compartilhar",
     "copy_link": "Copiar link",
-    "copied": "Link copiado!",
+    "copied": "Link copiado",
     "snapshot_label": "Lugar compartilhado",
     "location_hint": "Localização",
     "address_saved": "Endereço salvo",
     "no_address": "Sem endereço salvo",
     "no_coordinates": "Sem coordenadas salvas",
-    "import_button": "Adicionar à minha lista",
-    "importing": "Adicionando...",
-    "login_to_import": "Entre ou cadastre-se para adicionar",
+    "import_button": "Salvar no meu diário",
+    "importing": "Salvando...",
+    "login_to_import": "Entre para salvar no seu diário",
     "import_error": "Não foi possível adicionar o lugar. Tente novamente.",
-    "view_maps": "Ver no Maps",
-    "view_instagram": "Instagram"
+    "view_maps": "Abrir no mapa",
+    "view_instagram": "Instagram",
+    "createDiary": "Criar meu diário",
+    "haveAccount": "Já tem conta?",
+    "signIn": "Entrar",
+    "collectionLabel": "Coleção compartilhada",
+    "saveCollection": "Salvar no meu diário"
   },
   "termsModal": {
-    "title": "Termos de Uso",
+    "title": "Termos de uso",
     "description": "Para continuar usando o Boora Ali, leia e aceite nossos Termos de Uso e Política de Privacidade. Você pode abrir os documentos abaixo antes de aceitar.",
     "accept": "Li e aceito os Termos de Uso e a Política de Privacidade",
     "disclaimer": "Ao aceitar, você confirma que tem pelo menos 13 anos de idade.",
@@ -552,12 +608,13 @@
   },
   "nav": {
     "discover": "Descobrir",
-    "diary": "Diário",
+    "diary": "Meu diário",
     "collections": "Coleções",
-    "account": "Conta"
+    "account": "Conta",
+    "primary": "Navegação principal",
+    "mobile": "Navegação"
   },
   "discovery": {
-    "title": "Descobrir",
     "subtitle": "Lugares perto de você, ordenados pelo seu gosto.",
     "aroundYou": "Perto de você",
     "seeAll": "Abrir descoberta",
@@ -565,7 +622,7 @@
     "searchThisArea": "Buscar nesta área",
     "save": "Salvar",
     "saving": "Salvando...",
-    "savedToast": "Salvo no seu diário!",
+    "savedToast": "Salvo no seu diário",
     "saveError": "Não foi possível salvar este lugar.",
     "inYourDiary": "No seu diário",
     "openInDiary": "Abrir no diário",
@@ -623,5 +680,30 @@
       "externalResting": "A busca externa está descansando até amanhã. Mostrando resultados do seu diário.",
       "externalUnavailable": "A busca externa está indisponível agora. Mostrando resultados do seu diário."
     }
+  },
+  "calmMode": {
+    "label": "Modo calmo",
+    "description": "Sem animações, sem imagens decorativas e cores mais suaves. Vale só neste aparelho."
+  },
+  "searchableSelect": {
+    "placeholder": "Escolha uma opção",
+    "selectedCount": "{{count}} selecionadas",
+    "search": "Buscar em {{label}}",
+    "searchPlaceholder": "Digite para filtrar",
+    "empty": "Nada encontrado",
+    "selected": "Selecionadas",
+    "remove": "Remover {{label}}"
+  },
+  "unsavedChanges": {
+    "title": "Sair sem salvar?",
+    "description": "As mudanças que você fez neste formulário serão perdidas.",
+    "keepEditing": "Continuar editando",
+    "leave": "Sair sem salvar"
+  },
+  "notFound": {
+    "title": "Não encontramos esta página",
+    "description": "O endereço pode estar errado ou o conteúdo foi removido.",
+    "toDiary": "Ir para meu diário",
+    "toHome": "Ir para o início"
   }
 }

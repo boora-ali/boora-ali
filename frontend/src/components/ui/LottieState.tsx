@@ -3,8 +3,8 @@ import {
   lazy,
   type ComponentType,
   type ReactNode,
-  useSyncExternalStore,
 } from "react";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
 import type { DotLottieReactProps } from "@lottiefiles/dotlottie-react";
 import emptyPlacesAnimation from "../../assets/lottie/empty-places.json?url";
 import emptyVisitsAnimation from "../../assets/lottie/empty-visits.json?url";
@@ -27,8 +27,6 @@ const animations = {
   "photo-uploading": photoUploadingAnimation,
 } as const;
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
 export type LottieStateName = keyof typeof animations;
 
 type Props = {
@@ -37,30 +35,6 @@ type Props = {
   fallback?: ReactNode;
   className?: string;
 };
-
-function subscribeToReducedMotion(onStoreChange: () => void) {
-  if (typeof window === "undefined") return () => {};
-
-  const media = window.matchMedia(REDUCED_MOTION_QUERY);
-  media.addEventListener("change", onStoreChange);
-  return () => media.removeEventListener("change", onStoreChange);
-}
-
-function getReducedMotionSnapshot() {
-  return typeof window !== "undefined" && window.matchMedia(REDUCED_MOTION_QUERY).matches;
-}
-
-function getReducedMotionServerSnapshot() {
-  return false;
-}
-
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(
-    subscribeToReducedMotion,
-    getReducedMotionSnapshot,
-    getReducedMotionServerSnapshot,
-  );
-}
 
 function StaticFallback({
   label,
@@ -89,23 +63,30 @@ export function LottieState({
   fallback = "🍽",
   className = "h-28 w-28",
 }: Props) {
-  const prefersReducedMotion = usePrefersReducedMotion();
+  const prefersReducedMotion = useReducedMotion();
 
+  // Decorative only (calm mode hides [data-decorative]); plays once, never loops.
   if (prefersReducedMotion) {
-    return <StaticFallback label={label} fallback={fallback} className={className} />;
+    return (
+      <div data-decorative className="contents">
+        <StaticFallback label={label} fallback={fallback} className={className} />
+      </div>
+    );
   }
 
   return (
-    <Suspense fallback={<StaticFallback label={label} fallback={fallback} className={className} />}>
-      <DotLottieReact
-        src={animations[animation]}
-        autoplay
-        loop
-        backgroundColor="transparent"
-        aria-label={label}
-        role="img"
-        className={className}
-      />
-    </Suspense>
+    <div data-decorative className="contents">
+      <Suspense fallback={<StaticFallback label={label} fallback={fallback} className={className} />}>
+        <DotLottieReact
+          src={animations[animation]}
+          autoplay
+          loop={false}
+          backgroundColor="transparent"
+          aria-label={label}
+          role="img"
+          className={className}
+        />
+      </Suspense>
+    </div>
   );
 }

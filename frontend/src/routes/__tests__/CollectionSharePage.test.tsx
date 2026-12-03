@@ -73,18 +73,18 @@ test("renders collection snapshot", async () => {
   expect(screen.getByText(/Os melhores/)).toBeInTheDocument();
 });
 
-test("uses the Places neo-brutalist card treatment", async () => {
+test("calm photo-first cards with no edit controls", async () => {
   vi.mocked(shareService.getCollectionShare).mockResolvedValue({
     name: "Cafés favoritos",
     emoji: "☕",
-    description: "Os melhores",
+    description: "",
     place_count: 1,
     places: [
       {
         source_public_id: "place-1",
         name: "Café X",
         category: "cafe",
-        address: "Rua das Flores, 10",
+        address: "",
         instagram_url: "",
         maps_url: "",
         coords_status: "resolved",
@@ -96,13 +96,11 @@ test("uses the Places neo-brutalist card treatment", async () => {
       },
     ],
   });
-
   renderShare();
-
   const card = await screen.findByRole("article");
-  expect(card).toHaveClass("border-[3px]");
-  expect(card).toHaveClass("border-black");
-  expect(card).toHaveClass("shadow-[6px_6px_0_var(--color-shadow)]");
+  expect(card).toHaveClass("rounded-lg", "border-border", "shadow-soft");
+  expect(card.className).not.toMatch(/border-black|shadow-\[/);
+  expect(screen.queryByRole("button", { name: /edit|delete|remove/i })).not.toBeInTheDocument();
 });
 
 test("shows login CTA when user is not authenticated", async () => {
@@ -117,7 +115,7 @@ test("shows login CTA when user is not authenticated", async () => {
   renderShare();
 
   await waitFor(() =>
-    expect(screen.getByRole("link", { name: /sign in or register to save/i })).toBeInTheDocument(),
+    expect(screen.getByRole("link", { name: /create my diary/i })).toBeInTheDocument(),
   );
 });
 
@@ -144,8 +142,8 @@ test("authenticated user can save collection and navigate", async () => {
 
   renderShare();
 
-  await waitFor(() => expect(screen.getByRole("button", { name: /save to my list/i })).toBeInTheDocument());
-  screen.getByRole("button", { name: /save to my list/i }).click();
+  await waitFor(() => expect(screen.getByRole("button", { name: /save to my diary/i })).toBeInTheDocument());
+  screen.getByRole("button", { name: /save to my diary/i }).click();
 
   await waitFor(() => expect(shareService.saveCollectionShare).toHaveBeenCalledWith("abc123"));
   expect(navigateMock).toHaveBeenCalledWith("/collections/col-new");

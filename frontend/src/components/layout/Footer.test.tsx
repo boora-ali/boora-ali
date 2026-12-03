@@ -14,5 +14,5 @@ test("mostra o botão de feedback no footer compartilhado", () => {
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole("button", { name: /suggestions \/ report bug/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /ideas and bugs/i })).toBeInTheDocument();
 });

@@ -9,7 +9,7 @@ describe("App", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: /vá\. viva\. guarde\./i,
+        name: "Seu diário de lugares",
       }),
     ).toBeInTheDocument();
   });

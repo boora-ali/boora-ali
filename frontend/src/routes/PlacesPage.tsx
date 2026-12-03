@@ -1,4 +1,4 @@
-import { startTransition, Suspense, lazy, useEffect, useRef, useState, type ComponentType } from "react";
+import { startTransition, useEffect, useRef, useState, type ComponentType } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { placesService, placePageCache, type Page, type PlaceFilters } from "../services/places.service";
@@ -8,12 +8,16 @@ import { PLACES_CHANGED_EVENT } from "../utils/places-state";
 import { useDebounce } from "../hooks/useDebounce";
 import { PlaceCard } from "../components/places/PlaceCard";
 import { Button } from "@/components/ui/button";
-import { Eye, Check, Star, X, BookOpen } from "lucide-react";
+import { Eye, Check, Star, X, List, Map as MapIcon, Plus, LayoutGrid, Compass } from "lucide-react";
 import { PlaceFilterPopover } from "../components/places/PlaceFilterPopover";
 import { PlacesMap } from "../components/places/PlacesMap";
 import { isSessionExpiredError } from "../services/api-errors";
 import { PaginationDots } from "../components/ui/PaginationDots";
 import { PageState } from "../components/ui/PageState";
+import { PageHeader } from "../components/ui/PageHeader";
+import { chipClass } from "../components/ui/chip-styles";
+import { Skeleton } from "../components/ui/Skeleton";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import {
   type CarouselApi,
   Carousel,
@@ -21,33 +25,14 @@ import {
   CarouselItem,
 } from "@/components/ui/carousel";
 
-const AroundYouStrip = lazy(() =>
-  import("../components/discovery/AroundYouStrip").then((m) => ({
-    default: m.AroundYouStrip,
-  })),
-);
-
 const PAGE_SIZE = 4;
 
 const STATUS_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  all: LayoutGrid,
   want_to_visit: Eye,
   visited: Check,
   favorite: Star,
   would_not_return: X,
-};
-
-const STATUS_ACTIVE_CLASSES: Record<string, string> = {
-  want_to_visit: "border-blue-600 bg-blue-600 text-white",
-  visited: "border-yellow-500 bg-yellow-400 text-black",
-  favorite: "border-primary bg-primary text-primary-foreground",
-  would_not_return: "border-foreground bg-foreground text-background",
-};
-
-const STATUS_INACTIVE_CLASSES: Record<string, string> = {
-  want_to_visit: "border-blue-600 bg-surface text-blue-700 hover:bg-blue-50",
-  visited: "border-yellow-500 bg-surface text-yellow-800 hover:bg-yellow-100",
-  favorite: "border-primary bg-surface text-primary hover:bg-primary/10",
-  would_not_return: "border-foreground bg-surface text-foreground hover:bg-foreground/10",
 };
 
 export default function PlacesPage() {
@@ -68,6 +53,7 @@ export default function PlacesPage() {
   const [carouselApi, setCarouselApi] = useState<CarouselApi>();
   const skipNextSelect = useRef(false);
   const [advFilters, setAdvFilters] = useState<PlaceFilters>({});
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const handlePlacesChanged = () => setRefreshTick((value) => value + 1);
@@ -187,36 +173,31 @@ export default function PlacesPage() {
   }, [carouselApi]);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-[Impact,_Arial_Black,_system-ui,_sans-serif] text-4xl font-black leading-[0.82] tracking-[-0.06em] text-text uppercase">
-            {t("places.title")}
-          </h1>
-          <p className="mt-2 text-xs font-black uppercase tracking-[0.12em] text-muted">{t("places.subtitle")}</p>
-        </div>
-        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap">
-          <Link to="/collections" className="flex-1 sm:flex-none">
-            <Button size="sm" variant="secondary" className="inline-flex items-center gap-1.5 w-full sm:w-auto">
-              <BookOpen className="h-3.5 w-3.5" />
-              {t("collections.title")}
-            </Button>
-          </Link>
-          <Link to="/places/new" className="flex-1 sm:flex-none" data-testid="places-new-place-link">
-            <Button size="sm" className="w-full sm:w-auto" data-testid="places-new-place-button">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+      <PageHeader
+        title={t("nav.diary")}
+        description={
+          <>
+            {t("places.subtitle")}{" "}
+            <Link
+              to="/descobrir"
+              className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("places.nearbyLink")}
+            </Link>
+          </>
+        }
+        action={
+          <Button asChild data-testid="places-new-place-button">
+            <Link to="/places/new" data-testid="places-new-place-link">
+              <Plus aria-hidden="true" />
               {t("places.new")}
-            </Button>
-          </Link>
-        </div>
-      </div>
+            </Link>
+          </Button>
+        }
+      />
 
-      {/* Compact lazy "Around you" discovery strip */}
-      <Suspense fallback={null}>
-        <AroundYouStrip />
-      </Suspense>
-
-      {/* Search + filter inline */}
       <PlaceFilterPopover
         filters={advFilters}
         onApply={(f) => { setPage(1); setAdvFilters(f); }}
@@ -225,52 +206,44 @@ export default function PlacesPage() {
         searchPlaceholder={t("places.search")}
       />
 
-      {/* Status filters */}
-      <div className="flex gap-2 flex-wrap">
-        <button
-          onClick={() => { setPage(1); setStatus(""); }}
-          className={`border-[3px] px-3 py-1.5 text-sm font-bold shadow-[3px_3px_0_currentColor] transition-[transform,box-shadow,background-color,color] duration-150 hover:translate-x-px hover:translate-y-px hover:shadow-[2px_2px_0_currentColor] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-            status === ""
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-black bg-surface text-text hover:bg-muted/20"
-          }`}
-        >
-          {t("places.all")}
-        </button>
-        {PLACE_STATUSES.map((s) => {
-          const StatusIcon = STATUS_ICONS[s.value];
-          return (
-            <button
-              key={s.value}
-              onClick={() => { setPage(1); setStatus(s.value); }}
-              className={`inline-flex items-center gap-1.5 border-[3px] px-3 py-1.5 text-sm font-bold shadow-[3px_3px_0_currentColor] transition-[transform,box-shadow,background-color,color] duration-150 hover:translate-x-px hover:translate-y-px hover:shadow-[2px_2px_0_currentColor] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                status === s.value
-                  ? STATUS_ACTIVE_CLASSES[s.value]
-                  : STATUS_INACTIVE_CLASSES[s.value]
-              }`}
-            >
-              {StatusIcon && <StatusIcon className="h-3.5 w-3.5" />}
-              {t(`status.${s.value}`)}
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("places.filterByStatus")}>
+        {[{ value: "" as const, label: t("places.all"), icon: "all" }, ...PLACE_STATUSES.map((s) => ({ value: s.value, label: t(`status.${s.value}`), icon: s.value }))].map(
+          ({ value, label, icon }) => {
+            const StatusIcon = STATUS_ICONS[icon];
+            const active = status === value;
+            return (
+              <button
+                key={icon}
+                type="button"
+                aria-pressed={active}
+                onClick={() => { setPage(1); setStatus(value); }}
+                className={chipClass(active)}
+              >
+                <StatusIcon className="h-4 w-4" aria-hidden="true" />
+                {label}
+              </button>
+            );
+          },
+        )}
       </div>
 
+      {!showMap && (
       <PageState
         loading={loading && !data}
         error={!loading ? error : ""}
+        onRetry={() => setRefreshTick((value) => value + 1)}
         empty={!loading && !error && data?.count === 0}
         emptyTitle={debouncedSearch ? t("places.emptySearch.title") : t("places.empty.title")}
         emptyDescription={debouncedSearch ? t("places.emptySearch.description") : t("places.empty.description")}
         emptyAction={!debouncedSearch ? (
-          <Link to="/places/new">
-            <Button>{t("places.new")}</Button>
-          </Link>
+          <Button asChild>
+            <Link to="/places/new">{t("places.new")}</Link>
+          </Button>
         ) : undefined}
       >
         {data && data.results.length > 0 ? (
           <Carousel
-            aria-label={t("places.title")}
+            aria-label={t("nav.diary")}
             className="w-full"
             opts={{ align: "start", dragFree: false, startIndex: page - 1 }}
             setApi={setCarouselApi}
@@ -282,16 +255,19 @@ export default function PlacesPage() {
                 const slidePlaces = cached ?? (slidePage === loadedPage && loadedQueryKey === queryKey ? data.results : undefined);
                 return (
                   <CarouselItem key={i}>
-                    <div className="grid grid-cols-2 gap-6 p-1 pb-3 pr-3 md:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-4 p-1 sm:gap-5 md:grid-cols-4">
                       {slidePlaces
                         ? slidePlaces.map((place, idx) => (
                             <PlaceCard key={place.public_id} place={place} index={idx} onDeleted={() => setRefreshTick((t) => t + 1)} />
                           ))
                         : Array.from({ length: PAGE_SIZE }, (_, j) => (
-                            <div
-                              key={j}
-                              className="h-64 border-[3px] border-border bg-muted-foreground/10 shadow-[6px_6px_0_currentColor] animate-pulse"
-                            />
+                            <div key={j} className="overflow-hidden rounded-lg border border-border bg-surface">
+                              <Skeleton className="aspect-[4/3] rounded-none" />
+                              <div className="space-y-2 p-3">
+                                <Skeleton className="h-4 w-3/4 rounded-full" />
+                                <Skeleton className="h-3 w-1/2 rounded-full" />
+                              </div>
+                            </div>
                           ))}
                     </div>
                   </CarouselItem>
@@ -301,30 +277,26 @@ export default function PlacesPage() {
           </Carousel>
         ) : null}
       </PageState>
+      )}
 
-      {!error && data && totalPages > 1 && (
+      {!showMap && !error && data && totalPages > 1 && (
         <PaginationDots
           count={totalPages}
           current={page - 1}
-          onChange={(idx) => carouselApi?.scrollTo(idx)}
-          ariaLabel={t("places.title")}
+          onChange={(idx) => carouselApi?.scrollTo(idx, reduceMotion)}
+          ariaLabel={t("nav.diary")}
         />
       )}
 
-      {!loading && !error && data && data.count > 0 && (
+      {showMap && <PlacesMap places={mapPlaces} />}
+
+      {!error && data && data.count > 0 && (
         <div className="flex justify-center">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setShowMap((value) => !value)}
-          >
+          <Button type="button" variant="outline" onClick={() => setShowMap((value) => !value)}>
+            {showMap ? <List aria-hidden="true" /> : <MapIcon aria-hidden="true" />}
             {showMap ? t("places.map.hide") : t("places.map.show")}
           </Button>
         </div>
-      )}
-
-      {!loading && !error && data && data.count > 0 && showMap && (
-        <PlacesMap places={mapPlaces} />
       )}
     </div>
   );

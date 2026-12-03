@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, vi } from "vitest";
 import { PlaceForm } from "./PlaceForm";
 import { categoriesService } from "../../services/categories.service";
@@ -17,46 +18,82 @@ beforeEach(() => {
   ]);
 });
 
-test("shows six categories first and toggles the remaining categories", async () => {
+test("eight or fewer categories render as uniform chips", async () => {
   render(<PlaceForm onSubmit={async () => {}} />);
 
-  await screen.findByRole("button", { name: "Cafeteria" });
-  expect(screen.queryByRole("button", { name: "Trilha" })).not.toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("button", { name: /show more \(1\)/i }));
-
+  const chip = await screen.findByRole("button", { name: "Cafeteria" });
   expect(screen.getByRole("button", { name: "Trilha" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /show less/i }));
-  expect(screen.queryByRole("button", { name: "Trilha" })).not.toBeInTheDocument();
+  expect(chip).toHaveAttribute("aria-pressed", "false");
+  expect(screen.queryByRole("button", { name: /show more/i })).not.toBeInTheDocument();
 });
 
-test("requires name before submitting", async () => {
+test("more than eight categories use a searchable list with keyboard selection", async () => {
+  const user = userEvent.setup();
+  const many = Array.from({ length: 12 }, (_, i) => ({
+    public_id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(i).padStart(12, "0")}`,
+    name: i === 7 ? "Cachoeira" : `Categoria ${i}`,
+  }));
+  (categoriesService.listAll as ReturnType<typeof vi.fn>).mockResolvedValue(many);
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(<PlaceForm initial={{ name: "Lugar" }} onSubmit={onSubmit} />);
+
+  await user.click(await screen.findByRole("button", { name: "Category" }));
+  await user.type(screen.getByRole("combobox", { name: /search category/i }), "cacho");
+  expect(screen.getAllByRole("option")).toHaveLength(1);
+  await user.keyboard("{Enter}");
+
+  expect(screen.getByRole("button", { name: "Remove Cachoeira" })).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ category_ids: ["aaaaaaaa-aaaa-4aaa-8aaa-000000000007"] }),
+    ),
+  );
+});
+
+test("requires name before submitting: inline message with focus on the field", async () => {
   const onSubmit = vi.fn();
   render(<PlaceForm onSubmit={onSubmit} />);
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form")!);
+  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
 
   await waitFor(() => {
-    expect(screen.getByText(/name is required/i)).toBeInTheDocument();
+    expect(screen.getByText("Enter the place name")).toBeInTheDocument();
   });
+  expect(screen.getByLabelText(/^name/i)).toHaveFocus();
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
-test("shows backend character limits for place text fields", async () => {
+test("character counters stay hidden while far from the limit", async () => {
   render(<PlaceForm onSubmit={async () => {}} />);
 
   await screen.findByRole("button", { name: "Cafeteria" });
-  expect(screen.getAllByText("0/200")).toHaveLength(2);
-  expect(screen.getByText("0/300")).toBeInTheDocument();
-  expect(screen.getByText("0/2000")).toBeInTheDocument();
-  expect(screen.getByText("0/5000")).toBeInTheDocument();
+  expect(screen.queryByText(/^\d+\/\d+$/)).not.toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: "a".repeat(170) } });
+  expect(screen.getByText("170/200")).toBeInTheDocument();
+});
+
+test("a server error keeps every typed value and shows one message", async () => {
+  const onSubmit = vi.fn().mockRejectedValue(new Error("boom"));
+  render(<PlaceForm onSubmit={onSubmit} />);
+
+  fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: "Café da esquina" } });
+  fireEvent.change(screen.getByLabelText(/notes/i), { target: { value: "Pão de queijo bom" } });
+  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
+
+  await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+  expect(await screen.findByText(/could not save the place/i)).toBeInTheDocument();
+  expect(screen.getByLabelText(/^name/i)).toHaveValue("Café da esquina");
+  expect(screen.getByLabelText(/notes/i)).toHaveValue("Pão de queijo bom");
 });
 
 test("submits selected category IDs instead of free category text", async () => {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   render(<PlaceForm onSubmit={onSubmit} />);
 
-  fireEvent.change(screen.getByLabelText(/name/i), {
+  fireEvent.change(screen.getByLabelText(/^name/i), {
     target: { value: `<img src=x onerror=alert(1)>` },
   });
   await screen.findByRole("button", { name: "Cafeteria" });
@@ -71,7 +108,7 @@ test("submits selected category IDs instead of free category text", async () => 
     target: { value: `<iframe srcdoc="<script>alert(1)</script>">` },
   });
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form")!);
+  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
 
   await waitFor(() => {
     expect(onSubmit).toHaveBeenCalledWith(
@@ -105,7 +142,7 @@ test("accepts short Google Maps URLs without clearing manual coordinates", async
   fireEvent.click(screen.getByTitle(/Maps/i));
   expect(screen.queryByText(/coordenadas não encontradas/i)).not.toBeInTheDocument();
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form")!);
+  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
 
   await waitFor(() => {
     expect(onSubmit).toHaveBeenCalled();
@@ -140,7 +177,7 @@ test("changing the maps url to a short Google Maps link clears the pin (backend 
     target: { value: shortUrl },
   });
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form")!);
+  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
 
   await waitFor(() => {
     expect(onSubmit).toHaveBeenCalledWith(

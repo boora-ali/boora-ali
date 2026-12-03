@@ -62,7 +62,7 @@ beforeEach(() => {
 
 test("renders all registration fields", () => {
   const { container } = renderPage();
-  expect(container.querySelector(".auth-page")).toBeInTheDocument();
+  expect(container.querySelector(`section[aria-labelledby="register-title"]`)).toHaveClass("max-w-[420px]");
   expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
   expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
   expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
@@ -70,13 +70,12 @@ test("renders all registration fields", () => {
   expect(container.querySelector('input[name="website"]')).toBeInTheDocument();
 });
 
-test("renders Lottie marks for desktop and mobile auth layouts", () => {
-  renderPage();
+test("calm auth layout: one column, static mark, no animation", () => {
+  const { container } = renderPage();
 
-  const marks = screen.getAllByTestId("lottie-login-pin");
-  expect(marks[0]).toHaveClass("auth-page__hero-mark");
-  expect(marks[1]).toHaveClass("auth-page__title-mark");
-  expect(marks[1].previousElementSibling).toHaveAttribute("id", "register-title");
+  expect(screen.queryByTestId("lottie-login-pin")).not.toBeInTheDocument();
+  expect(container.querySelector('img[src="/bora-ali-mark.svg"]')).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1 }).id).toBe("register-title");
 });
 
 describe("validação Zod", () => {

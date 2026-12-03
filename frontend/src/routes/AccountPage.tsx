@@ -7,9 +7,13 @@ import { toast } from "sonner";
 import { authService } from "../services/auth.service";
 import { validateImageFile, ALLOWED_IMAGE_ACCEPT } from "../utils/url";
 import { useAuth } from "../contexts/useAuth";
-import { BackButton } from "../components/ui/BackButton";
+import { CircleAlert, Download, LogOut, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "../components/ui/PageHeader";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { DarkModeToggle } from "../components/ui/DarkModeToggle";
+import { CalmModeToggle } from "../components/ui/CalmModeToggle";
+import { LanguageToggle } from "../components/ui/LanguageToggle";
 import { Input } from "@/components/ui/input";
 import {
   Form,
@@ -28,14 +32,6 @@ import { PwaInstallButton } from "../components/layout/PwaInstallButton";
 import { useImagePreview } from "../hooks/useImagePreview";
 import { reportApiError } from "../utils/form-api-error";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
   updateProfileSchema,
   changePasswordSchema,
   type UpdateProfileFormValues,
@@ -50,6 +46,7 @@ export default function AccountPage() {
   const { preview: photoPreview, setPreview: setPhotoPreview, setPreviewFromFile, clearPreview } = useImagePreview(user?.profile_photo_url ?? "");
   const [removedPhoto, setRemovedPhoto] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showWithdrawDialog, setShowWithdrawDialog] = useState(false);
   const [deleteRequested, setDeleteRequested] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isWithdrawingConsent, setIsWithdrawingConsent] = useState(false);
@@ -185,84 +182,39 @@ export default function AccountPage() {
     }
   }
 
+  const profileRootError = profileForm.formState.errors.root?.message;
+  const passwordRootError = passwordForm.formState.errors.root?.message;
+
   return (
-    <div className="mx-auto max-w-2xl space-y-4 px-4 pb-8">
-      <BackButton fallbackTo="/places" />
-      <div>
-        <h1 className="font-fraunces text-3xl font-bold text-foreground">{t("account.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("account.subtitle")}</p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:px-6">
+      <PageHeader title={t("account.title")} description={t("account.subtitle")} />
 
-      <Card className="scroll-mt-24" id="rights">
-        <CardContent className="pt-6">
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-foreground">{t("account.rights.title")}</h2>
-              <p className="text-sm text-muted-foreground">{t("account.rights.description")}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button asChild variant="secondary" size="sm">
-                <a href="#profile">{t("account.rights.editProfile")}</a>
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onExportData}
-                disabled={isExporting}
-              >
-                {isExporting && <LoadingSpinner className="mr-2 h-4 w-4" />}
-                {t("account.rights.exportData")}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onWithdrawConsent}
-                disabled={isWithdrawingConsent || deleteRequested}
-              >
-                {isWithdrawingConsent && <LoadingSpinner className="mr-2 h-4 w-4" />}
-                {t("account.rights.withdrawConsent")}
-              </Button>
-              <Button asChild variant="destructive" size="sm">
-                <a href="#danger-zone">{t("account.rights.deleteAccount")}</a>
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <PwaInstallButton variant="inline" />
-
-      <Card id="profile" className="scroll-mt-24">
-        <CardContent className="pt-6">
-          <Form {...profileForm}>
-            <form className="space-y-4" onSubmit={profileForm.handleSubmit(onProfileSubmit)}>
-              <div className="space-y-2">
-                <Label>{t("account.profile.photo")}</Label>
-                <Label className="group relative flex h-44 w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-border bg-background text-muted-foreground transition hover:border-primary/40 hover:text-primary sm:h-56">
-                  {photoPreview ? (
-                    <>
-                      <ImageWithSpinner
-                        src={photoPreview}
-                        alt={t("account.photoAlt")}
-                        className="h-full w-full object-cover"
-                        spinnerClassName="rounded-none"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100">
-                        <span className="rounded-xl border border-white/30 bg-black/50 px-4 py-2 text-sm font-medium text-white">
-                          {t("account.profile.changePhoto")}
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-1">
-                      <span className="text-2xl leading-none">+</span>
-                      <span className="text-xs">{t("account.profile.changePhoto")}</span>
-                    </div>
-                  )}
-                  <input type="file" accept={ALLOWED_IMAGE_ACCEPT} className="sr-only" onChange={onPhotoChange} />
-                </Label>
+      <AccountSection id="profile" title={t("account.sections.profile")}>
+        <Form {...profileForm}>
+          <form className="space-y-4" onSubmit={profileForm.handleSubmit(onProfileSubmit)} noValidate>
+            <div className="flex items-center gap-4">
+              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
+                {photoPreview ? (
+                  <ImageWithSpinner
+                    src={photoPreview}
+                    alt={t("account.photoAlt")}
+                    wrapperClassName="h-24 w-24"
+                    className="h-24 w-24 object-cover"
+                    spinnerClassName="rounded-full"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-muted">
+                    <UserRound className="h-10 w-10" aria-hidden="true" />
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-col items-start gap-1.5">
+                <Button asChild variant="outline" size="sm">
+                  <label className="cursor-pointer">
+                    {t("account.profile.changePhoto")}
+                    <input type="file" accept={ALLOWED_IMAGE_ACCEPT} className="sr-only" onChange={onPhotoChange} />
+                  </label>
+                </Button>
                 {photoPreview && (
                   <button
                     type="button"
@@ -271,235 +223,270 @@ export default function AccountPage() {
                       clearPreview();
                       setRemovedPhoto(true);
                     }}
-                    className="text-xs text-muted-foreground transition hover:text-destructive"
+                    className="text-sm text-muted underline-offset-4 hover:text-text hover:underline"
                   >
                     {t("account.profile.removePhoto")}
                   </button>
                 )}
               </div>
+            </div>
+            <FormField
+              control={profileForm.control}
+              name="display_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("account.profile.name")}</FormLabel>
+                  <FormControl>
+                    <Input maxLength={150} {...field} />
+                  </FormControl>
+                  <CharacterCount value={field.value} max={150} />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={profileForm.control}
+              name="nickname"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t("account.profile.nickname")}{" "}
+                    <span className="font-normal text-muted">{t("common.optional")}</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input maxLength={80} {...field} />
+                  </FormControl>
+                  <CharacterCount value={field.value} max={80} />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={profileForm.control}
+              name="username"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("account.profile.username")}</FormLabel>
+                  <FormControl>
+                    <Input maxLength={150} autoComplete="username" {...field} />
+                  </FormControl>
+                  <CharacterCount value={field.value} max={150} />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={profileForm.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t("account.profile.email")}</FormLabel>
+                  <FormControl>
+                    <Input type="email" maxLength={254} autoComplete="email" {...field} />
+                  </FormControl>
+                  <CharacterCount value={field.value} max={254} />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {profileRootError && <InlineError message={profileRootError} />}
+            <Button
+              type="submit"
+              className="w-full sm:w-auto"
+              disabled={(!profileForm.formState.isDirty && !photo && !removedPhoto) || profileForm.formState.isSubmitting}
+            >
+              {profileForm.formState.isSubmitting && <LoadingSpinner className="h-4 w-4" />}
+              {t("account.profile.save")}
+            </Button>
+          </form>
+        </Form>
+      </AccountSection>
+
+      <AccountSection id="appearance" title={t("account.sections.appearance")} description={t("account.sections.appearanceDescription")}>
+        <div className="divide-y divide-border">
+          <div className="pb-3"><DarkModeToggle /></div>
+          <div className="py-3"><CalmModeToggle withDescription /></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <span className="text-base text-text">{t("account.menu.language")}</span>
+            <LanguageToggle />
+          </div>
+        </div>
+        <PwaInstallButton variant="inline" />
+      </AccountSection>
+
+      <AccountSection id="security" title={t("account.sections.security")}>
+        {!user?.is_google_account && (
+          <Form {...passwordForm}>
+            <form className="space-y-4" onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} noValidate>
+              <h3 className="text-base font-semibold text-text">{t("account.password.title")}</h3>
               <FormField
-                control={profileForm.control}
-                name="display_name"
+                control={passwordForm.control}
+                name="current_password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t("account.profile.name")}</FormLabel>
+                    <FormLabel>{t("account.password.current")}</FormLabel>
                     <FormControl>
-                      <Input maxLength={150} {...field} />
+                      <PasswordInput autoComplete="current-password" {...field} />
                     </FormControl>
-                    <CharacterCount value={field.value} max={150} />
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <FormField
-                control={profileForm.control}
-                name="nickname"
+                control={passwordForm.control}
+                name="new_password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t("account.profile.nickname")}</FormLabel>
+                    <FormLabel>{t("account.password.next")}</FormLabel>
                     <FormControl>
-                      <Input maxLength={80} {...field} />
+                      <PasswordInput autoComplete="new-password" {...field} />
                     </FormControl>
-                    <CharacterCount value={field.value} max={80} />
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <FormField
-                control={profileForm.control}
-                name="username"
+                control={passwordForm.control}
+                name="confirm_password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t("account.profile.username")}</FormLabel>
+                    <FormLabel>{t("account.password.confirm")}</FormLabel>
                     <FormControl>
-                      <Input maxLength={150} {...field} />
+                      <PasswordInput autoComplete="new-password" {...field} />
                     </FormControl>
-                    <CharacterCount value={field.value} max={150} />
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <FormField
-                control={profileForm.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("account.profile.email")}</FormLabel>
-                    <FormControl>
-                      <Input type="email" maxLength={254} {...field} />
-                    </FormControl>
-                    <CharacterCount value={field.value} max={254} />
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button
-                type="submit"
-                className="w-full sm:w-auto"
-                disabled={(!profileForm.formState.isDirty && !photo && !removedPhoto) || profileForm.formState.isSubmitting}
-              >
-                {profileForm.formState.isSubmitting && (
-                  <LoadingSpinner className="mr-2 h-4 w-4" />
-                )}
-                {t("account.profile.save")}
+              {passwordRootError && <InlineError message={passwordRootError} />}
+              <Button type="submit" className="w-full sm:w-auto" disabled={passwordForm.formState.isSubmitting}>
+                {passwordForm.formState.isSubmitting && <LoadingSpinner className="h-4 w-4" />}
+                {t("account.password.save")}
               </Button>
             </form>
           </Form>
-        </CardContent>
-      </Card>
+        )}
+        <div className={user?.is_google_account ? "" : "border-t border-border pt-4"}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={async () => {
+              await logout();
+              navigate("/login", { replace: true });
+            }}
+          >
+            <LogOut aria-hidden="true" />
+            {t("account.menu.logout")}
+          </Button>
+        </div>
+      </AccountSection>
 
-      {!user?.is_google_account && (
-        <Card>
-          <CardContent className="pt-6">
-            <Form {...passwordForm}>
-              <form className="space-y-4" onSubmit={passwordForm.handleSubmit(onPasswordSubmit)}>
-                <h2 className="text-lg font-semibold text-foreground">{t("account.password.title")}</h2>
-                <FormField
-                  control={passwordForm.control}
-                  name="current_password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("account.password.current")}</FormLabel>
-                      <FormControl>
-                        <PasswordInput {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={passwordForm.control}
-                  name="new_password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("account.password.next")}</FormLabel>
-                      <FormControl>
-                        <PasswordInput {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={passwordForm.control}
-                  name="confirm_password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t("account.password.confirm")}</FormLabel>
-                      <FormControl>
-                        <PasswordInput {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  className="w-full sm:w-auto"
-                  disabled={passwordForm.formState.isSubmitting}
-                >
-                  {t("account.password.save")}
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
-      )}
+      <AccountSection id="rights" title={t("account.sections.privacy")} description={t("account.privacy.description")}>
+        {user?.terms_accepted_at && (
+          <p className="text-sm text-muted">
+            {t("account.privacy.acceptedAt", { date: new Date(user.terms_accepted_at).toLocaleString() })}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={onExportData} disabled={isExporting}>
+            {isExporting ? <LoadingSpinner className="h-4 w-4" /> : <Download aria-hidden="true" />}
+            {t("account.privacy.export.button")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setShowWithdrawDialog(true)}
+            disabled={isWithdrawingConsent || deleteRequested}
+          >
+            {t("account.rights.withdrawConsent")}
+          </Button>
+        </div>
+      </AccountSection>
 
-      <Card>
-        <CardContent className="pt-6">
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <h2 className="text-lg font-semibold text-foreground">{t("account.privacy.title")}</h2>
-              <p className="text-sm text-muted-foreground">{t("account.privacy.description")}</p>
-            </div>
-            {user?.terms_accepted_at && (
-              <p className="text-xs text-muted-foreground">
-                {t("account.privacy.acceptedAt", {
-                  date: new Date(user.terms_accepted_at).toLocaleString(),
-                })}
-              </p>
-            )}
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full sm:w-auto"
-              onClick={onExportData}
-              disabled={isExporting}
-            >
-              {isExporting && <LoadingSpinner className="mr-2 h-4 w-4" />}
-              {t("account.privacy.export.button")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <AccountSection id="danger-zone" title={t("account.sections.danger")} description={t("account.delete.description")}>
+        <p className="text-sm text-muted">{t("account.delete.grace")}</p>
+        {deleteRequested ? (
+          <p role="status" className="text-sm font-medium text-text">{t("account.delete.scheduled")}</p>
+        ) : (
+          <Button type="button" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/5" onClick={() => setShowDeleteDialog(true)}>
+            {t("account.delete.button")}
+          </Button>
+        )}
+      </AccountSection>
 
-      <Card id="danger-zone" className="border-destructive/40 scroll-mt-24">
-        <CardContent className="pt-6">
-          <div className="space-y-2">
-            <h3 className="font-medium text-destructive">{t("account.delete.title")}</h3>
-            <p className="text-sm text-muted-foreground">{t("account.delete.description")}</p>
-            <p className="text-xs text-muted-foreground">{t("account.delete.grace")}</p>
-            {deleteRequested ? (
-              <p className="text-sm font-medium text-primary">{t("account.delete.scheduled")}</p>
-            ) : (
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={() => setShowDeleteDialog(true)}
-              >
-                {t("account.delete.button")}
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Dialog open={showDeleteDialog} onOpenChange={(open) => { if (!open) setShowDeleteDialog(false); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("account.delete.confirm.title")}</DialogTitle>
-            <DialogDescription>{t("account.delete.confirm.description")}</DialogDescription>
-          </DialogHeader>
-          {!user?.is_google_account && (
-            <div className="space-y-2">
-              <Label htmlFor="delete-account-password">{t("account.delete.confirm.password")}</Label>
-              <PasswordInput
-                id="delete-account-password"
-                value={deletePassword}
-                onChange={(event) => setDeletePassword(event.target.value)}
-                autoComplete="current-password"
-              />
-            </div>
-          )}
-          <DialogFooter className="gap-2">
-            <Button variant="secondary" disabled={isDeleting} onClick={() => setShowDeleteDialog(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={isDeleting || (!user?.is_google_account && !deletePassword)}
-              onClick={onDeleteAccount}
-            >
-              {isDeleting ? t("account.delete.deleting") : t("account.delete.confirm.action")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Button
-        type="button"
-        variant="destructive"
-        onClick={async () => {
-          await logout();
-          navigate("/login", { replace: true });
+      <ConfirmDialog
+        open={showWithdrawDialog}
+        onOpenChange={setShowWithdrawDialog}
+        title={t("account.rights.withdrawConfirm.title")}
+        description={t("account.rights.withdrawConfirm.description")}
+        confirmLabel={t("account.rights.withdrawConsent")}
+        destructive
+        pending={isWithdrawingConsent}
+        onConfirm={async () => {
+          await onWithdrawConsent();
+          setShowWithdrawDialog(false);
         }}
-        className="w-full sm:w-auto"
+      />
+
+      <ConfirmDialog
+        open={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        title={t("account.delete.confirm.title")}
+        description={t("account.delete.confirm.description")}
+        confirmLabel={isDeleting ? t("account.delete.deleting") : t("account.delete.confirm.action")}
+        destructive
+        pending={isDeleting}
+        confirmDisabled={!user?.is_google_account && !deletePassword}
+        onConfirm={onDeleteAccount}
       >
-        {t("account.menu.logout")}
-      </Button>
+        {!user?.is_google_account && (
+          <div className="space-y-2">
+            <Label htmlFor="delete-account-password">{t("account.delete.confirm.password")}</Label>
+            <PasswordInput
+              id="delete-account-password"
+              value={deletePassword}
+              onChange={(event) => setDeletePassword(event.target.value)}
+              autoComplete="current-password"
+            />
+          </div>
+        )}
+      </ConfirmDialog>
     </div>
+  );
+}
+
+function AccountSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      data-testid="account-section"
+      className="scroll-mt-24 space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-6"
+    >
+      <div className="space-y-1">
+        <h2 id={`${id}-title`} className="text-lg font-semibold text-text">{title}</h2>
+        {description && <p className="text-sm text-muted">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function InlineError({ message }: { message: string }) {
+  return (
+    <p role="alert" className="flex items-start gap-2 rounded-lg border border-border bg-surface p-3 text-sm text-text">
+      <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+      {message}
+    </p>
   );
 }

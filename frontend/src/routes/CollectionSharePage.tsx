@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Helmet } from "react-helmet-async";
-import { FolderOpen, MapPin } from "lucide-react";
+import { ImageIcon, Map as MapIcon } from "lucide-react";
 import { toast } from "sonner";
 import { shareService, type CollectionShareDetail } from "../services/share.service";
 import { ImageWithSpinner } from "../components/ui/ImageWithSpinner";
 import { PageState } from "../components/ui/PageState";
 import NotFoundPage from "./NotFoundPage";
-import { getMapsHref, sanitizeUrl } from "../utils/url";
+import { getMapsHref } from "../utils/url";
 import { useAuth } from "../contexts/useAuth";
 import { getApiErrorState } from "../services/api-errors";
-import { Button } from "@/components/ui/button";
+import { Skeleton } from "../components/ui/Skeleton";
+import { EmptyState } from "../components/ui/EmptyState";
+import { ShareShell } from "../components/share/ShareShell";
 
 const SHARE_POLL_INTERVAL_MS = 1000;
 const SHARE_POLL_TIMEOUT_MS = 15000;
@@ -100,151 +102,93 @@ export default function CollectionSharePage() {
       <PageState
         loading={loading && !data}
         loadingNode={(
-          <div className="min-h-[100dvh] bg-background px-5 py-6">
-            <div className="mx-auto max-w-5xl space-y-4">
-              <div className="h-12 w-44 border-[3px] border-border bg-border/50 animate-pulse" />
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <div key={idx} className="h-80 border-[3px] border-border bg-surface/60 shadow-[6px_6px_0_var(--color-shadow)] animate-pulse" />
-                ))}
-              </div>
-            </div>
+          <div className="mx-auto grid max-w-3xl grid-cols-2 gap-4 px-4 py-6 sm:px-6">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <Skeleton key={idx} className="aspect-[4/3] w-full rounded-lg" />
+            ))}
           </div>
         )}
       >
         {data ? (
-          <div className="min-h-[100dvh] bg-background px-5 py-6">
-            <div className="mx-auto max-w-5xl space-y-8">
-              <header className="space-y-3">
-                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-muted/70">
-                  {t("collections.snapshot_label")}
+          <ShareShell
+            label={t("share.collectionLabel")}
+            signedIn={Boolean(user) && !authLoading}
+            saveLabel={t("share.saveCollection")}
+            savingLabel={t("collections.saving")}
+            saving={saving}
+            saveDisabled={authLoading}
+            onSave={handleSaveCollection}
+            sharePath={`/share/collections/${token}`}
+          >
+            <header className="flex items-center gap-4">
+              <span
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-secondary text-2xl"
+                aria-hidden="true"
+              >
+                {data.emoji}
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-semibold leading-tight text-text">{data.name}</h1>
+                <p className="mt-0.5 text-base text-muted">
+                  {t("collections.placesCount", { count: data.place_count })}
+                  {data.description ? ` · ${data.description}` : ""}
                 </p>
-                <div className="flex flex-wrap items-end gap-4">
-                  <span className="flex h-16 w-16 items-center justify-center border-[3px] border-black bg-surface text-3xl shadow-[4px_4px_0_var(--color-shadow)] dark:border-[color:var(--color-border)]">
-                    {data.emoji}
-                  </span>
-                  <div>
-                    <h1 className="font-fraunces text-3xl font-bold text-text">{data.name}</h1>
-                    <p className="text-sm text-muted">
-                      {data.description || t("collections.empty_description")}
-                      {" · "}
-                      {data.place_count} {t("collections.places_count")}
-                    </p>
-                  </div>
-                </div>
-              </header>
+              </div>
+            </header>
 
-              {places.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 border-[3px] border-black bg-surface px-6 py-16 text-center shadow-[6px_6px_0_var(--color-shadow)] dark:border-[color:var(--color-border)]">
-                  <FolderOpen className="h-8 w-8 text-muted" />
-                  <p className="font-fraunces text-lg font-semibold text-text">{t("collections.empty_places")}</p>
-                </div>
-              ) : (
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {places.map((place) => {
-                    const mapsHref = getMapsHref({
-                      mapsUrl: place.maps_url,
-                      latitude: place.latitude !== null && place.latitude !== undefined
-                        ? Number(place.latitude)
-                        : null,
-                      longitude: place.longitude !== null && place.longitude !== undefined
-                        ? Number(place.longitude)
-                        : null,
-                    });
-                    const instagramHref = sanitizeUrl(place.instagram_url);
-
-                    return (
-                      <article
-                        key={place.source_public_id}
-                        className="overflow-hidden border-[3px] border-black bg-surface shadow-[6px_6px_0_var(--color-shadow)] dark:border-[color:var(--color-border)]"
-                      >
-                        <div className="relative aspect-[4/3] bg-border/20">
-                          {place.cover_photo_url ? (
-                            <ImageWithSpinner
-                              src={place.cover_photo_url}
-                              alt={place.name}
-                              wrapperClassName="absolute inset-0"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <MapPin className="h-10 w-10 text-muted/30" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="space-y-2.5 p-4">
-                          <div className="space-y-1">
-                            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted/70">
-                              {place.category}
-                            </p>
-                            <h2 className="font-fraunces text-lg font-semibold text-text">{place.name}</h2>
-                            {place.address && <p className="text-sm text-muted">{place.address}</p>}
+            {places.length === 0 ? (
+              <EmptyState title={t("collections.emptyPlaces")} />
+            ) : (
+              <ul className="grid gap-4 sm:grid-cols-2">
+                {places.map((place) => {
+                  const mapsHref = getMapsHref({
+                    mapsUrl: place.maps_url,
+                    latitude: place.latitude !== null && place.latitude !== undefined ? Number(place.latitude) : null,
+                    longitude: place.longitude !== null && place.longitude !== undefined ? Number(place.longitude) : null,
+                  });
+                  return (
+                    <li key={place.source_public_id}>
+                      <article className="overflow-hidden rounded-lg border border-border bg-surface shadow-soft">
+                        {place.cover_photo_url ? (
+                          <ImageWithSpinner
+                            src={place.cover_photo_url}
+                            alt={place.name}
+                            wrapperClassName="aspect-[4/3] w-full"
+                            className="aspect-[4/3] w-full object-cover"
+                            spinnerClassName="rounded-none"
+                          />
+                        ) : (
+                          <div className="flex aspect-[4/3] w-full items-center justify-center bg-secondary">
+                            <ImageIcon className="h-8 w-8 text-muted/60" aria-hidden="true" />
                           </div>
-
-                          {place.notes && (
-                            <p className="text-sm text-text/80 line-clamp-3">{place.notes}</p>
+                        )}
+                        <div className="space-y-2 p-4">
+                          <h2 className="text-base font-semibold text-text">{place.name}</h2>
+                          <p className="text-sm text-muted">
+                            {[place.category, place.address].filter(Boolean).join(" · ")}
+                          </p>
+                          {place.notes && <p className="line-clamp-3 text-sm text-text">{place.notes}</p>}
+                          {mapsHref && (
+                            <a
+                              href={mapsHref}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                            >
+                              <MapIcon className="h-4 w-4" aria-hidden="true" />
+                              {t("share.view_maps")}
+                            </a>
                           )}
-
-                          <div className="flex flex-wrap gap-2 text-sm">
-                            {mapsHref && (
-                              <a
-                                href={mapsHref}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className="border-[3px] border-border bg-background px-3 py-1.5 font-bold text-text shadow-[3px_3px_0_var(--color-shadow)] transition-[transform,box-shadow,background-color] hover:translate-x-px hover:translate-y-px hover:bg-surface hover:shadow-[2px_2px_0_var(--color-shadow)]"
-                              >
-                                {t("share.view_maps")}
-                              </a>
-                            )}
-                            {instagramHref && (
-                              <a
-                                href={instagramHref}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className="border-[3px] border-border bg-background px-3 py-1.5 font-bold text-text shadow-[3px_3px_0_var(--color-shadow)] transition-[transform,box-shadow,background-color] hover:translate-x-px hover:translate-y-px hover:bg-surface hover:shadow-[2px_2px_0_var(--color-shadow)]"
-                              >
-                                {t("share.view_instagram")}
-                              </a>
-                            )}
-                          </div>
                         </div>
                       </article>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </ShareShell>
         ) : null}
       </PageState>
-
-      {!notFound && data && (
-        <div className="fixed bottom-0 left-0 right-0 border-t border-border/50 bg-background/90 px-5 pb-7 pt-4 backdrop-blur-md">
-          <div className="mx-auto max-w-5xl">
-            {authLoading ? (
-              <div className="h-12 border-[3px] border-border bg-surface animate-pulse" />
-            ) : user ? (
-              <Button
-                type="button"
-                className="h-12 w-full text-sm tracking-wide"
-                onClick={handleSaveCollection}
-                disabled={saving}
-              >
-                {saving ? t("collections.saving") : t("collections.save_button")}
-              </Button>
-            ) : (
-              <Link to={`/login?next=/share/collections/${token}`} className="block">
-                <button
-                  type="button"
-                className="flex h-12 w-full items-center justify-center border-[3px] border-foreground bg-primary text-sm font-bold tracking-wide text-primary-foreground shadow-[4px_4px_0_var(--color-shadow)] transition-[transform,box-shadow,background-color] hover:translate-x-1 hover:translate-y-1 hover:shadow-none"
-                >
-                  {t("collections.login_to_save")}
-                </button>
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
     </>
   );
 }

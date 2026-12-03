@@ -61,7 +61,7 @@ test("shows empty places state", async () => {
   );
 
   await waitFor(() =>
-    expect(screen.getByText(/no places in this collection/i)).toBeInTheDocument(),
+    expect(screen.getByText(/this collection has no places yet/i)).toBeInTheDocument(),
   );
 });
 
@@ -75,8 +75,22 @@ test("confirms before removing a place from the collection", async () => {
   );
 
   await screen.findByText("Café X");
-  fireEvent.click(screen.getByTitle(/remove from collection/i));
+  fireEvent.click(screen.getByRole("button", { name: /from collection/i }));
 
   expect(mockService.removePlace).not.toHaveBeenCalled();
   expect(await screen.findByRole("dialog")).toBeInTheDocument();
+});
+
+test("secondary actions (share, delete) live in one overflow menu", async () => {
+  mockService.get.mockResolvedValueOnce(mockDetail);
+  render(
+    <MemoryRouter>
+      <CollectionDetailPage />
+    </MemoryRouter>,
+  );
+
+  await screen.findByRole("heading", { level: 1 });
+  expect(screen.getByRole("button", { name: /more actions for/i })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /share collection/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /delete collection/i })).not.toBeInTheDocument();
 });

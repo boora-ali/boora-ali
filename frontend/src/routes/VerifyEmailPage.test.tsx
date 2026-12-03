@@ -39,7 +39,7 @@ describe("VerifyEmailPage", () => {
 
     renderPage();
 
-    await waitFor(() => expect(screen.getByText(/email verified!/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/email verified/i)).toBeInTheDocument());
     expect(screen.getByText(/your account is active/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /go to login/i })).toHaveAttribute("href", "/login");
   });

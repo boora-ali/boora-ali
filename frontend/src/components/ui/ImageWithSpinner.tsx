@@ -45,31 +45,8 @@ export function ImageWithSpinner({
         <div
           role="status"
           aria-label="Carregando imagem"
-          className={`pointer-events-none absolute inset-0 flex items-center justify-center bg-background/70 backdrop-blur-[1px] ${spinnerClassName}`}
-        >
-          <svg
-            className="h-5 w-5 animate-spin text-primary"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-90"
-              d="M4 12a8 8 0 018-8"
-              stroke="currentColor"
-              strokeWidth="4"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
+          className={`pointer-events-none absolute inset-0 bg-secondary motion-safe:skeleton-shimmer ${spinnerClassName}`}
+        />
       )}
     </div>
   );

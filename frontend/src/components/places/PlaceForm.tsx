@@ -33,11 +33,11 @@ import { LocationPicker } from "../ui/LocationPicker";
 import { ImageWithSpinner } from "../ui/ImageWithSpinner";
 import { CharacterCount } from "../ui/CharacterCount";
 import { FormSection } from "../ui/FormSection";
-import { LottieState } from "../ui/LottieState";
+import { SearchableSelect } from "../ui/SearchableSelect";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { useImagePreview } from "../../hooks/useImagePreview";
 import { reportApiError } from "../../utils/form-api-error";
-import { Link2, MapPin, Map } from "lucide-react";
+import { ImageIcon, Link2, MapPin, Map } from "lucide-react";
 import {
   ALLOWED_IMAGE_ACCEPT,
   extractGoogleMapsCoords,
@@ -50,7 +50,8 @@ import { categoriesService } from "../../services/categories.service";
 import type { Category } from "../../types/place";
 
 type PlacePayload = Partial<Omit<Place, "cover_photo">> & { cover_photo?: string | File };
-const CATEGORY_INITIAL_LIMIT = 6;
+/** Above this many options, a searchable list replaces chips (spec: form-experience). */
+const CHIP_LIMIT = 8;
 
 type Props = {
   initial?: Partial<Place>;
@@ -68,7 +69,6 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
   const [resolvingMapsUrl, setResolvingMapsUrl] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesError, setCategoriesError] = useState(false);
-  const [showAllCategories, setShowAllCategories] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const geocodeAbortRef = useRef<AbortController | null>(null);
   const lastGeocodedAddressRef = useRef<string>("");
@@ -96,10 +96,8 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
 
   const mapsUrl = useWatch({ control, name: "maps_url" }) ?? "";
   const categoryIds = useWatch({ control, name: "category_ids" }) ?? [];
-  const visibleCategories = showAllCategories
-    ? categories
-    : categories.filter((category, index) => index < CATEGORY_INITIAL_LIMIT || categoryIds.includes(category.public_id));
-  const hiddenCategoriesCount = categories.length - visibleCategories.length;
+  const setCategoryIds = (ids: string[]) =>
+    setValue("category_ids", ids, { shouldDirty: true, shouldValidate: true });
   const latitude = useWatch({ control, name: "latitude" });
   const longitude = useWatch({ control, name: "longitude" });
   const mapsUrlCoords = mapsUrl ? extractGoogleMapsCoords(mapsUrl) : null;
@@ -196,7 +194,7 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
 
   return (
     <Form {...form}>
-      <form onSubmit={handleSubmit(onFormSubmit)} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit(onFormSubmit)} className="flex flex-col gap-4" noValidate>
         <FormSection
           title={t("placeForm.sections.basic")}
           description={t("placeForm.sections.basicDescription")}
@@ -206,7 +204,7 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t("placeForm.name")} <span className="text-primary ml-0.5" aria-hidden="true">*</span></FormLabel>
+                <FormLabel>{t("placeForm.name")}</FormLabel>
                 <FormControl>
                   <Input maxLength={200} placeholder={t("placeForm.namePlaceholder")} {...field} />
                 </FormControl>
@@ -216,38 +214,42 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
             )}
           />
           <FormItem>
-            <Label>{t("placeForm.category")}</Label>
-            <div className="flex flex-wrap gap-2" aria-label={t("placeForm.category")}>
-              {visibleCategories.map((category) => {
-                const selected = categoryIds.includes(category.public_id);
-                return (
-                  <Button
-                    key={category.public_id}
-                    type="button"
-                    size="sm"
-                    variant={selected ? "default" : "outline"}
-                    aria-pressed={selected}
-                    onClick={() => setValue(
-                      "category_ids",
-                      selected
-                        ? categoryIds.filter((id) => id !== category.public_id)
-                        : [...categoryIds, category.public_id],
-                      { shouldDirty: true, shouldValidate: true },
-                    )}
-                  >
-                    {category.name}
-                  </Button>
-                );
-              })}
-            </div>
-            {showAllCategories ? (
-              <Button type="button" variant="outline" size="sm" className="w-fit border-[3px] px-3 shadow-[3px_3px_0_var(--color-shadow)]" onClick={() => setShowAllCategories(false)}>
-                {t("placeForm.showLessCategories")}
-              </Button>
-            ) : hiddenCategoriesCount > 0 && (
-              <Button type="button" variant="outline" size="sm" className="w-fit border-[3px] px-3 shadow-[3px_3px_0_var(--color-shadow)]" onClick={() => setShowAllCategories(true)}>
-                {t("placeForm.showAllCategories", { count: hiddenCategoriesCount })}
-              </Button>
+            <Label htmlFor="place-category">
+              {t("placeForm.category")} <span className="font-normal text-muted">{t("common.optional")}</span>
+            </Label>
+            {categories.length > CHIP_LIMIT ? (
+              <SearchableSelect
+                id="place-category"
+                multiple
+                label={t("placeForm.category")}
+                placeholder={t("placeForm.categoryPlaceholder")}
+                options={categories.map((category) => ({ value: category.public_id, label: category.name }))}
+                value={categoryIds}
+                onChange={setCategoryIds}
+              />
+            ) : (
+              <div id="place-category" className="flex flex-wrap gap-2" role="group" aria-label={t("placeForm.category")}>
+                {categories.map((category) => {
+                  const selected = categoryIds.includes(category.public_id);
+                  return (
+                    <button
+                      key={category.public_id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setCategoryIds(
+                        selected
+                          ? categoryIds.filter((id) => id !== category.public_id)
+                          : [...categoryIds, category.public_id],
+                      )}
+                      className={`rounded-full border px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-ring ${
+                        selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface text-text hover:bg-secondary"
+                      }`}
+                    >
+                      {category.name}
+                    </button>
+                  );
+                })}
+              </div>
             )}
             {categoriesError && <p role="alert" className="text-sm text-destructive">{t("common.error")}</p>}
           </FormItem>
@@ -280,11 +282,11 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
             name="instagram_url"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t("placeForm.instagram")}</FormLabel>
+                <FormLabel>{t("placeForm.instagram")} <span className="font-normal text-muted">{t("common.optional")}</span></FormLabel>
                 <FormControl>
                   <InputGroup>
                     <InputGroupAddon>
-                      <Link2 size={16} className="text-muted-foreground" />
+                      <Link2 size={16} className="text-muted-foreground" aria-hidden="true" />
                     </InputGroupAddon>
                     <InputGroupInput maxLength={200} placeholder={t("placeForm.instagramPlaceholder")} {...field} />
                   </InputGroup>
@@ -309,7 +311,7 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
               <FormControl>
                 <InputGroup>
                   <InputGroupAddon>
-                    <MapPin size={16} className="text-muted-foreground" />
+                    <MapPin size={16} className="text-muted-foreground" aria-hidden="true" />
                   </InputGroupAddon>
                   <InputGroupInput maxLength={300} placeholder={t("placeForm.addressPlaceholder")} {...field} onBlur={handleAddressBlur} />
                 </InputGroup>
@@ -328,7 +330,7 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
           <div className="flex gap-2">
             <InputGroup className="flex-1">
               <InputGroupAddon>
-                <Map size={16} className="text-muted-foreground" />
+                <Map size={16} className="text-muted-foreground" aria-hidden="true" />
               </InputGroupAddon>
               <InputGroupInput
                 value={mapsUrl}
@@ -341,7 +343,8 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
               title={canResolveMapsUrl ? t("placeForm.saveAndResolveMapsUrl") : t("placeForm.extractCoords")}
               onClick={canResolveMapsUrl ? () => void handleResolveMapsUrl() : handleExtractCoords}
               disabled={!mapsUrl || resolvingMapsUrl}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
+              aria-label={canResolveMapsUrl ? t("placeForm.saveAndResolveMapsUrl") : t("placeForm.extractCoords")}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-input bg-surface text-muted-foreground hover:text-text disabled:opacity-50"
             >
               {resolvingMapsUrl ? (
                 <LoadingSpinner className="h-4 w-4" />
@@ -408,7 +411,7 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="group relative flex h-36 w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-border transition hover:border-primary/40"
+            className="group relative flex aspect-[4/3] max-h-64 w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-input bg-secondary/50 hover:bg-secondary"
           >
             {preview ? (
               <>
@@ -418,24 +421,14 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
                   className="h-full w-full object-cover"
                   spinnerClassName="rounded-none"
                 />
-                {coverFile && (
-                  <div className="absolute right-2 top-2 flex h-16 w-16 items-center justify-center rounded-xl border border-white/70 bg-background/90 shadow-sm">
-                    <LottieState
-                      animation="photo-uploading"
-                      label={t("placeForm.uploadPhoto")}
-                      fallback="+"
-                      className="h-14 w-14"
-                    />
-                  </div>
-                )}
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100">
-                  <span className="text-xs font-medium text-white">{t("placeForm.changePhoto")}</span>
+                <div className="absolute inset-x-0 bottom-0 bg-surface/90 px-3 py-2 text-left">
+                  <span className="text-sm font-medium text-text">{t("placeForm.changePhoto")}</span>
                 </div>
               </>
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-muted to-border/60 flex flex-col items-center justify-center gap-1">
-                <span className="text-4xl opacity-20">🍽</span>
-                <span className="text-xs text-muted-foreground transition group-hover:text-primary/70">{t("placeForm.uploadPhoto")}</span>
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2">
+                <ImageIcon className="h-8 w-8 text-muted" aria-hidden="true" />
+                <span className="text-sm text-muted">{t("placeForm.uploadPhoto")}</span>
               </div>
             )}
           </button>
@@ -443,7 +436,7 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
             <button
               type="button"
               onClick={() => { setCoverFile(null); setRemovedCover(true); clearPreview(); }}
-              className="text-xs text-muted-foreground transition hover:text-destructive"
+              className="w-fit text-sm text-muted underline-offset-4 hover:text-text hover:underline"
             >
               {t("placeForm.removePhoto")}
             </button>
@@ -451,12 +444,18 @@ export function PlaceForm({ initial = {}, onSubmit, onResolveMapsUrl, onDirtyCha
         </div>
         </FormSection>
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting && (
-            <LoadingSpinner className="mr-2 h-4 w-4" />
-          )}
-          {t("placeForm.save")}
-        </Button>
+        {errors.root?.message && (
+          <p role="alert" className="flex items-start gap-2 rounded-lg border border-border bg-surface p-3 text-sm text-text">
+            {errors.root.message}
+          </p>
+        )}
+
+        <div className="sticky bottom-20 z-10 -mx-1 bg-background/95 px-1 py-2 md:static md:bg-transparent md:p-0">
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting && <LoadingSpinner className="h-4 w-4" />}
+            {t("placeForm.save")}
+          </Button>
+        </div>
       </form>
     </Form>
   );

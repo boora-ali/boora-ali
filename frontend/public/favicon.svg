@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="fav-title">
   <title id="fav-title">Boora Ali</title>
-  <path fill="#000" d="M276 472C188 452 126 344 126 210A150 150 0 0 1 426 210C426 344 364 452 276 472Z"/>
-  <path fill="#E03A3E" d="M256 452C168 432 106 324 106 190A150 150 0 0 1 406 190C406 324 344 432 256 452Z"/>
-  <path fill="#000" d="M206 110H306V282L256 252L206 282Z"/>
-  <path fill="#FFF" d="M218 122H294V260L256 238L218 260Z"/>
-  <path fill="#F6C945" d="M240 140H272V172H240Z"/>
+  <style>@media (prefers-color-scheme: dark){path{fill:#E08B7C}}</style>
+  <path fill="#C4513F" fill-rule="evenodd" d="M256 470C200 414 106 320 106 208A150 150 0 0 1 406 208C406 320 312 414 256 470ZM208 128H304Q320 128 320 144V280L256 242L192 280V144Q192 128 208 128Z"/>
 </svg>

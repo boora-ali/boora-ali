@@ -79,16 +79,15 @@ test("renders username, password fields and Google button", () => {
   expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
   expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /google sign in/i })).toBeInTheDocument();
-  expect(container.querySelector(".auth-page")).toBeInTheDocument();
+  expect(container.querySelector(`section[aria-labelledby="login-title"]`)).toHaveClass("max-w-[420px]");
 });
 
-test("renders Lottie marks for desktop and mobile auth layouts", () => {
-  renderPage();
+test("calm auth layout: one column, static mark, no animation", () => {
+  const { container } = renderPage();
 
-  const marks = screen.getAllByTestId("lottie-login-pin");
-  expect(marks[0]).toHaveClass("auth-page__hero-mark");
-  expect(marks[1]).toHaveClass("auth-page__title-mark");
-  expect(marks[1].previousElementSibling).toHaveAttribute("id", "login-title");
+  expect(screen.queryByTestId("lottie-login-pin")).not.toBeInTheDocument();
+  expect(container.querySelector('img[src="/bora-ali-mark.svg"]')).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1 }).id).toBe("login-title");
 });
 
 describe("submit com credenciais válidas", () => {
@@ -135,7 +134,7 @@ describe("erros de API", () => {
     fireEvent.click(screen.getByRole("button", { name: /google sign in/i }));
 
     await waitFor(() =>
-      expect(screen.getByText("Failed to start Google sign-in")).toBeInTheDocument()
+      expect(screen.getByText("We could not open Google sign-in. Please try again.")).toBeInTheDocument()
     );
     expect(screen.queryByText("Invalid credentials")).not.toBeInTheDocument();
   });
@@ -164,4 +163,14 @@ describe("links de navegação", () => {
     const link = screen.getByRole("link", { name: /register/i });
     expect(link).toHaveAttribute("href", "/register");
   });
+});
+
+test("one primary action; Google is secondary after an 'or' divider", () => {
+  renderPage();
+
+  const submit = screen.getByRole("button", { name: /^sign in$/i });
+  const separator = screen.getByRole("separator", { name: /or/i });
+  const google = screen.getByRole("button", { name: /google sign in/i });
+  expect(submit.compareDocumentPosition(separator) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(separator.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

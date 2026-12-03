@@ -4,6 +4,7 @@ import { maplibregl } from "../../lib/maplibre";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DiscoveredPlace, DiscoveryBBox } from "../../types/discovery";
+import { isMotionReduced } from "../../hooks/useReducedMotion";
 
 const TILES_ORIGIN = "https://tiles.openfreemap.org";
 const MAP_STYLE = "/_tiles/styles/bright";
@@ -217,7 +218,7 @@ export function DiscoveryMap({
     const match = places.find((p) => p.external_id === selectedPlaceId);
     if (!match) return;
     programmaticMoveRef.current = true;
-    mapRef.current.flyTo({ center: [match.lng, match.lat], zoom: 16 });
+    mapRef.current.flyTo({ center: [match.lng, match.lat], zoom: 16, animate: !isMotionReduced() });
   }, [selectedPlaceId, places]);
 
   const handleSearchThisArea = () => {
@@ -239,7 +240,7 @@ export function DiscoveryMap({
   };
 
   return (
-    <div className="relative border-[3px] border-foreground bg-surface shadow-[6px_6px_0_var(--color-shadow)]">
+    <div className="relative border border-border bg-surface shadow-soft rounded-lg">
       {mapError ? (
         <div
           className="flex h-[200px] w-full items-center justify-center px-4 text-center text-sm text-muted sm:h-[240px]"
@@ -270,14 +271,14 @@ export function DiscoveryMap({
       )}
 
       {/* Pin legend + required provider attribution */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t-[3px] border-foreground bg-surface px-3 py-2 text-[11px] font-bold">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-3 py-2 text-sm">
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5 text-text">
-            <span className="inline-block h-3 w-3 border-[2px] border-foreground bg-primary" />
+            <span className="inline-block h-3 w-3 rounded-full bg-primary" />
             {t("discovery.aroundYou")}
           </span>
           <span className="inline-flex items-center gap-1.5 text-text">
-            <span className="inline-block h-3 w-3 border-[2px] border-foreground bg-foreground" />
+            <span className="inline-block h-3 w-3 border border-border bg-foreground rounded-lg" />
             {t("discovery.inYourDiary")}
           </span>
         </div>

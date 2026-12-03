@@ -5,6 +5,7 @@ import { visitsService } from "../services/visits.service";
 import { visitItemsService } from "../services/visit-items.service";
 import { VisitForm } from "../components/visits/VisitForm";
 import { BackButton } from "../components/ui/BackButton";
+import { PageHeader } from "../components/ui/PageHeader";
 import type { Visit } from "../types/visit";
 import { PageState } from "../components/ui/PageState";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
@@ -60,11 +61,11 @@ export default function EditVisitPage() {
   }, [id, state.visit, t]);
 
   return (
-    <div className="max-w-xl mx-auto p-4">
-      <BackButton onBeforeNavigate={() => !isDirty || window.confirm(t("common.unsavedChanges"))} />
+    <div className="mx-auto max-w-[640px] space-y-4 px-4 py-6">
+      <BackButton fallbackTo={state.placePublicId ? `/places/${state.placePublicId}` : "/places"} />
       <PageState loading={loading} error={loadError}>
-        <>
-          <h1 className="text-2xl font-bold mb-4">{t("visitForm.editTitle")}</h1>
+        <div className="space-y-4">
+          <PageHeader title={t("visitForm.editTitle")} />
           <VisitForm
             initial={visit ?? undefined}
             initialItems={visit?.items ?? []}
@@ -84,7 +85,7 @@ export default function EditVisitPage() {
               nav(state.placePublicId ? `/places/${state.placePublicId}` : "/places", { replace: true });
             }}
           />
-        </>
+        </div>
       </PageState>
     </div>
   );

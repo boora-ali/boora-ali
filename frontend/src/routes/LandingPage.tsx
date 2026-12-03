@@ -1,8 +1,9 @@
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
-import { NeoBrutalistHero } from "../components/landing/NeoBrutalistHero";
+import { Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CalmHero } from "../components/landing/CalmHero";
 import { DarkModeToggle } from "../components/ui/DarkModeToggle";
-import "./LandingPage.css";
 
 const landingTitle = "Diário de lugares para salvar visitas, notas e fotos | Boora Ali";
 const landingDescription =
@@ -37,20 +38,24 @@ const faqSchema = {
   })),
 };
 
-function SectionNumber({ number, label }: { number: string; label: string }) {
+function LandingImage({ src, alt }: { src: string; alt: string }) {
   return (
-    <div className="landing-section-number" aria-hidden="true">
-      <span>{number}</span>
-      <span>{label}</span>
+    <div data-decorative className="overflow-hidden rounded-lg border border-border bg-surface shadow-soft">
+      <img src={src} alt={alt} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
     </div>
   );
 }
 
-function LandingImage({ src, alt }: { src: string; alt: string }) {
+function CheckList({ items }: { items: string[] }) {
   return (
-    <div className="landing-image-frame">
-      <img src={src} alt={alt} loading="lazy" decoding="async" />
-    </div>
+    <ul className="space-y-2">
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-2 text-base text-text">
+          <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          {item}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -78,111 +83,91 @@ export default function LandingPage() {
         <script type="application/ld+json">{JSON.stringify(faqSchema)}</script>
       </Helmet>
 
-      <div className="landing-page">
-        <header className="landing-nav">
-          <Link to="/" className="landing-brand">
-            <img src="/bora-ali-mark.svg" alt="" />
-            <span>BOORA ALI</span>
-          </Link>
-          <nav aria-label="Navegação principal">
-            <a href="#como-funciona">COMO FUNCIONA</a>
-            <a href="#exploracao">EXPLORAR</a>
-            <a href="#privacidade">PRIVACIDADE</a>
-          </nav>
-          <div className="landing-nav-actions">
-            <div className="landing-theme-toggle">
-              <DarkModeToggle />
-            </div>
-            <Link to="/login">ENTRAR</Link>
-            <Link to="/register" className="landing-nav-cta">CRIAR MEU DIÁRIO</Link>
+      <div className="min-h-screen bg-background text-text">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
+          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+            <Link to="/" className="flex items-center gap-2 text-lg font-semibold text-text">
+              <img src="/bora-ali-mark.svg" alt="" className="h-7 w-7" />
+              Boora Ali
+            </Link>
+            <nav aria-label="Navegação principal" className="hidden items-center gap-6 text-sm text-muted md:flex">
+              <a href="#como-funciona" className="hover:text-text">Como funciona</a>
+              <a href="#privacidade" className="hover:text-text">Privacidade</a>
+              <a href="#perguntas" className="hover:text-text">Perguntas</a>
+            </nav>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/login">Entrar</Link>
+            </Button>
           </div>
         </header>
 
-        <NeoBrutalistHero />
+        <CalmHero />
 
-        <main>
-          <section id="como-funciona" className="landing-section landing-section--ink">
-            <SectionNumber number="01" label="GUARDAR" />
-            <div className="landing-section-content">
-              <div className="landing-copy-block">
-                <h2>Guarde do seu jeito.</h2>
-                <p>Salve um lugar com o essencial e o que faz sentido para você. Notas, fotos, tags e observações ajudam você a lembrar depois.</p>
-                <ul>
-                  <li>Nome, categoria, endereço e notas</li>
-                  <li>Fotos e links úteis</li>
-                  <li>Tags personalizadas</li>
-                  <li>Marque como favorito</li>
-                </ul>
-              </div>
-              <LandingImage
-                src="/landing-assets/place-note.png"
-                alt="Cartão de lugar com título, categoria, endereço, notas, foto e tags"
+        <main className="mx-auto max-w-5xl space-y-16 px-4 pb-16 sm:px-6 md:space-y-24">
+          <section id="como-funciona" aria-labelledby="como-funciona-title" className="grid items-center gap-8 md:grid-cols-2">
+            <div className="space-y-4">
+              <h2 id="como-funciona-title" className="text-2xl font-semibold text-text sm:text-3xl">Como funciona</h2>
+              <p className="text-lg leading-relaxed text-muted">
+                Salve um lugar com o essencial. Depois registre cada visita com notas e fotos, e encontre tudo pelo mapa ou pela busca.
+              </p>
+              <CheckList
+                items={[
+                  "Nome, categoria, endereço e notas",
+                  "Visitas com fotos e o que você pediu",
+                  "Mapa e busca para voltar a um lugar",
+                  "Coleções para agrupar do seu jeito",
+                ]}
+              />
+            </div>
+            <LandingImage
+              src="/landing-assets/place-note.png"
+              alt="Cartão de lugar com título, categoria, endereço, notas, foto e tags"
+            />
+          </section>
+
+          <section id="privacidade" aria-labelledby="privacidade-title" className="grid items-center gap-8 md:grid-cols-2">
+            <LandingImage src="/landing-assets/privacy-share.png" alt="Cartões de privacidade e compartilhamento de um lugar" />
+            <div className="space-y-4 md:order-first md:col-start-2">
+              <h2 id="privacidade-title" className="text-2xl font-semibold text-text sm:text-3xl">Seu diário é seu</h2>
+              <p className="text-lg leading-relaxed text-muted">
+                Privado por padrão. Você decide o que compartilhar, um lugar de cada vez, por link.
+              </p>
+              <CheckList
+                items={[
+                  "Conteúdo pessoal protegido pela sua conta",
+                  "Compartilhamento por link de um lugar específico",
+                  "Exporte ou exclua seus dados quando quiser",
+                ]}
               />
             </div>
           </section>
 
-          <section id="exploracao" className="landing-section landing-section--action">
-            <SectionNumber number="02" label="EXPLORAR" />
-            <div className="landing-section-content landing-section-content--reverse">
-              <LandingImage src="/landing-assets/map-explore.png" alt="Mapa com rota marcada e cartão de lugar salvo" />
-              <div className="landing-copy-block">
-                <h2>Encontre na hora certa.</h2>
-                <p>Use o mapa e a busca para voltar a um lugar ou descobrir o próximo destino com rapidez.</p>
-                <dl className="landing-fact-grid">
-                  <div><dt>BUSCA INTELIGENTE</dt><dd>Encontre por nome, categoria ou palavra da nota.</dd></div>
-                  <div><dt>MAPA COM CONTEXTO</dt><dd>Veja seus lugares salvos e planeje seus caminhos.</dd></div>
-                  <div><dt>REVISE COM FACILIDADE</dt><dd>Notas e fotos ajudam você a lembrar do que fez sentido.</dd></div>
-                  <div><dt>DECIDA O PRÓXIMO PASSO</dt><dd>Do que já marcou, para o que ainda quer conhecer.</dd></div>
-                </dl>
-              </div>
+          <section id="perguntas" aria-labelledby="perguntas-title" className="mx-auto max-w-[70ch] space-y-6">
+            <h2 id="perguntas-title" className="text-2xl font-semibold text-text sm:text-3xl">Perguntas frequentes</h2>
+            <div className="divide-y divide-border rounded-lg border border-border bg-surface">
+              {faq.map((item) => (
+                <article key={item.question} className="space-y-1.5 p-5">
+                  <h3 className="text-base font-semibold text-text">{item.question}</h3>
+                  <p className="text-base leading-relaxed text-muted">{item.answer}</p>
+                </article>
+              ))}
             </div>
-          </section>
-
-          <section id="privacidade" className="landing-section landing-section--paper">
-            <SectionNumber number="03" label="PRIVACIDADE" />
-            <div className="landing-section-content">
-              <div className="landing-copy-block">
-                <h2>Seu diário, sob seu controle.</h2>
-                <p>Privado por padrão. Você decide o que entra, o que fica visível e com quem compartilhar.</p>
-                <ul>
-                  <li>Conteúdo pessoal protegido por conta</li>
-                  <li>Compartilhamento por link para um lugar específico</li>
-                  <li>Interface clara para decidir o que entra e o que fica guardado</li>
-                  <li>Acesso seguro e permissões sob seu controle</li>
-                </ul>
-              </div>
-              <LandingImage
-                src="/landing-assets/privacy-share.png"
-                alt="Cartões de privacidade e compartilhamento de um lugar"
-              />
-            </div>
-          </section>
-
-          <section className="landing-section landing-section--faq">
-            <SectionNumber number="04" label="PERGUNTAS" />
-            <div className="landing-section-content">
-              <div className="landing-copy-block">
-                <h2>Perguntas sem enrolação.</h2>
-              </div>
-              <div className="landing-faq-list">
-                {faq.map((item) => (
-                  <article key={item.question}>
-                    <h3>{item.question}</h3>
-                    <p>{item.answer}</p>
-                  </article>
-                ))}
-              </div>
+            <div className="flex justify-center pt-2">
+              <Button asChild variant="outline" size="lg">
+                <Link to="/register">Criar meu diário</Link>
+              </Button>
             </div>
           </section>
         </main>
 
-        <footer className="landing-footer">
-          <p>BOORA ALI, O DIÁRIO DOS LUGARES QUE VALEM VOLTAR.</p>
-          <div>
-            <Link to="/login">ENTRAR</Link>
-            <Link to="/register">CRIAR CONTA</Link>
-            <Link to="/termos-de-uso">TERMOS</Link>
-            <Link to="/politica-de-privacidade">PRIVACIDADE</Link>
+        <footer className="border-t border-border">
+          <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p>Boora Ali · Seu diário de lugares</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/termos-de-uso" className="hover:text-text">Termos</Link>
+              <Link to="/politica-de-privacidade" className="hover:text-text">Privacidade</Link>
+              <DarkModeToggle />
+            </div>
           </div>
         </footer>
       </div>

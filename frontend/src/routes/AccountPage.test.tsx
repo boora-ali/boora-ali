@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { AxiosError } from "axios";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -40,10 +40,16 @@ vi.mock("../contexts/useAuth", () => ({
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
+    i18n: { resolvedLanguage: "pt-BR", changeLanguage: vi.fn() },
     t: (key: string) => {
       const labels: Record<string, string> = {
         "account.menu.logout": "Sair",
         "account.title": "Conta",
+        "account.sections.profile": "Perfil",
+        "account.sections.appearance": "Aparência",
+        "account.sections.security": "Segurança",
+        "account.sections.privacy": "Privacidade e dados",
+        "account.sections.danger": "Zona de risco",
         "account.subtitle": "Gerencie sua conta",
         "account.profile.saved": "Salvo",
         "account.profile.error": "Erro",
@@ -199,9 +205,8 @@ describe("formulário de perfil", () => {
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "mudança" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar perfil" }));
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Internal server error")
-    );
+    expect(await screen.findByText("Internal server error")).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   test("exibe avatar quando usuário tem profile_photo_url", () => {
@@ -219,7 +224,10 @@ describe("exclusão de conta", () => {
 
     renderPage();
 
+    // a destructive-ish action now asks first (ConfirmDialog)
     fireEvent.click(screen.getByRole("button", { name: "Revogar consentimento" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revogar consentimento" }));
 
     await waitFor(() => expect(mockAuthService.withdrawConsent).toHaveBeenCalledTimes(1));
     expect(screen.getByText(/Conta agendada/)).toBeInTheDocument();
@@ -317,10 +325,24 @@ describe("seção Seus dados", () => {
 
     renderPage();
 
-    expect(screen.getByRole("heading", { name: "Seus dados" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Privacidade e dados" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Exportar meus dados" }));
 
     await waitFor(() => expect(mockAuthService.exportData).toHaveBeenCalledTimes(1));
     expect(toast.success).toHaveBeenCalledWith("Download iniciado.");
+  });
+
+  test("sections in calm order, danger zone last", () => {
+    renderPage();
+    const headings = screen
+      .getAllByTestId("account-section")
+      .map((section) => within(section).getAllByRole("heading", { level: 2 })[0].textContent);
+    expect(headings).toEqual(["Perfil", "Aparência", "Segurança", "Privacidade e dados", "Zona de risco"]);
+  });
+
+  test("calm mode switch lives in Aparência", () => {
+    renderPage();
+    const appearance = screen.getByRole("region", { name: "Aparência" });
+    expect(within(appearance).getByRole("switch", { name: /calmMode.label|modo calmo/i })).toBeInTheDocument();
   });
 });

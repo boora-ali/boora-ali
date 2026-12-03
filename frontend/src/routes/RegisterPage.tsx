@@ -22,11 +22,9 @@ import { CharacterCount } from "../components/ui/CharacterCount";
 import { Label } from "@/components/ui/label";
 import { TurnstileWidget } from "../components/auth/TurnstileWidget";
 import { LoadingSpinner } from "../components/ui/LoadingSpinner";
-import { LottieState } from "../components/ui/LottieState";
 import { reportApiError } from "../utils/form-api-error";
-import { Footer } from "../components/layout/Footer";
+import { AuthLayout } from "../components/auth/AuthLayout";
 import { registerSchema, type RegisterFormValues } from "../schemas/auth";
-import "./AuthPage.css";
 
 export default function RegisterPage() {
   const { t } = useTranslation();
@@ -86,40 +84,15 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="auth-page">
+    <>
       <Helmet>
         <title>Boora Ali — Crie sua conta</title>
         <meta name="description" content="Comece a registrar seus lugares favoritos gratuitamente. Crie sua conta no Boora Ali." />
         <link rel="canonical" href="https://booraali.com.br/register" />
       </Helmet>
-      <main className="auth-page__main">
-        <aside className="auth-page__aside">
-          <Link to="/" className="auth-page__brand">
-            Boora Ali
-          </Link>
-          <LottieState
-            animation="login-pin"
-            label="Boora Ali"
-            className="auth-page__hero-mark"
-          />
-          <div className="auth-page__aside-copy">
-            <p className="auth-page__eyebrow">BORA ALI / CADASTRO</p>
-            <h2>{t("auth.register.title")}</h2>
-          </div>
-        </aside>
-        <section className="auth-page__form-area" aria-labelledby="register-title">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="auth-page__form space-y-4">
-            <div className="auth-page__title-row">
-              <h1 id="register-title" className="auth-page__title">
-                {t("auth.register.title")}
-              </h1>
-              <LottieState
-                animation="login-pin"
-                label="Boora Ali"
-                className="auth-page__title-mark"
-              />
-            </div>
+      <AuthLayout titleId="register-title" title={t("auth.register.title")} subtitle={t("auth.register.subtitle")}>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <FormField
               control={form.control}
               name="username"
@@ -226,17 +199,15 @@ export default function RegisterPage() {
               )}
               {t("auth.register.submit")}
             </Button>
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-sm text-muted">
               {t("auth.register.hasAccount")}{" "}
-              <Link to="/login" className="text-primary font-medium">
+              <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">
                 {t("auth.register.signIn")}
               </Link>
             </p>
-            </form>
-          </Form>
-        </section>
-      </main>
-      <Footer />
-    </div>
+          </form>
+        </Form>
+      </AuthLayout>
+    </>
   );
 }

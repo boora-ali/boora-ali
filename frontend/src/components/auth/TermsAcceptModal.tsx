@@ -27,8 +27,8 @@ export function TermsAcceptModal({ onAccepted }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-soft">
         <div className="mb-4 flex items-center gap-3">
           <img
             src="/bora-ali-mark.svg"
@@ -36,7 +36,7 @@ export function TermsAcceptModal({ onAccepted }: Props) {
             className="h-8 w-8 select-none object-contain"
             draggable={false}
           />
-          <h2 className="font-fraunces text-xl font-bold text-text">
+          <h2 className="text-xl font-semibold text-text">
             {t("termsModal.title")}
           </h2>
         </div>
@@ -45,7 +45,7 @@ export function TermsAcceptModal({ onAccepted }: Props) {
           {t("termsModal.description")}
         </p>
 
-        <div className="mb-5 flex flex-col gap-2 rounded-xl border border-border bg-background px-4 py-3 text-sm text-muted">
+        <div className="mb-5 flex flex-col gap-2 rounded-md border border-border bg-background px-4 py-3 text-sm text-muted">
           <Link
             to="/termos-de-uso"
             target="_blank"
@@ -69,7 +69,7 @@ export function TermsAcceptModal({ onAccepted }: Props) {
         </div>
 
         {error && (
-          <p className="mb-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger">
+          <p className="mb-3 rounded-md border border-border bg-surface px-4 py-2 text-sm text-text">
             {error}
           </p>
         )}

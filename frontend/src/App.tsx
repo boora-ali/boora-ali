@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { RouteFallback } from "./components/layout/RouteFallback";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -6,8 +7,8 @@ import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { PublicRoute } from "./components/auth/PublicRoute";
 import { ProtectedLayout } from "./components/layout/ProtectedLayout";
 import { GlobalLoadingBar } from "./components/ui/GlobalLoadingBar";
-import { LoadingState } from "./components/ui/LoadingState";
 import { Toaster } from "@/components/ui/sonner";
+import { UnsavedChangesProvider } from "./contexts/UnsavedChangesProvider";
 const LandingPage = lazy(() => import("./routes/LandingPage"));
 const LoginPage = lazy(() => import("./routes/LoginPage"));
 const RegisterPage = lazy(() => import("./routes/RegisterPage"));
@@ -34,14 +35,11 @@ export default function App() {
     <HelmetProvider>
       <AuthProvider>
         <GlobalLoadingBar />
-        <Toaster position="top-center" richColors />
+        <Toaster />
         <BrowserRouter>
+          <UnsavedChangesProvider>
           <Suspense
-            fallback={
-              <div className="min-h-screen p-4">
-                <LoadingState />
-              </div>
-            }
+            fallback={<RouteFallback />}
           >
             <Routes>
               <Route path="/" element={<LandingPage />} />
@@ -179,6 +177,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
+          </UnsavedChangesProvider>
         </BrowserRouter>
       </AuthProvider>
     </HelmetProvider>

@@ -11,7 +11,7 @@ export function LanguageToggle() {
 
   return (
     <div
-      className="inline-flex border-[3px] border-foreground bg-background p-1 shadow-[3px_3px_0_var(--color-shadow)]"
+      className="inline-flex rounded-full border border-border bg-surface p-1"
       role="group"
       aria-label={t("languageToggle.ariaLabel")}
     >
@@ -22,10 +22,10 @@ export function LanguageToggle() {
             key={language.value}
             type="button"
             onClick={() => i18n.changeLanguage(language.value)}
-            className={`min-w-11 px-3 py-1.5 text-sm font-bold transition-colors duration-150 ${
+            className={`min-w-11 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
               isActive
-                ? "bg-primary text-white"
-                : "text-text hover:bg-background"
+                ? "bg-primary text-primary-foreground"
+                : "text-text hover:bg-secondary"
             }`}
             aria-pressed={isActive}
           >

@@ -5,6 +5,9 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { shareService } from "../services/share.service";
 import PlaceDetailPage from "./PlaceDetailPage";
 import { placesService } from "../services/places.service";
+import { toast } from "sonner";
+
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock("../services/share.service");
 vi.mock("../services/places.service");
@@ -18,6 +21,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuTrigger: ({ children }: { children: React.ReactNode; asChild?: boolean }) => <>{children}</>,
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   DropdownMenuGroup: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  DropdownMenuSeparator: () => <hr />,
   DropdownMenuItem: ({ children, onSelect }: { children: React.ReactNode; onSelect?: () => void }) => (
     <button onClick={onSelect}>{children}</button>
   ),
@@ -74,14 +78,17 @@ beforeEach(() => {
   });
 });
 
-describe("ShareButton", () => {
-  test("renders share button in place detail", async () => {
+describe("Share action (place detail overflow menu)", () => {
+  test("share lives in the more-actions menu, not as a header button", async () => {
     (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue(basePlace);
     renderDetail();
-    await waitFor(() => expect(screen.getByText("Share")).toBeInTheDocument());
+    await screen.findByRole("heading", { level: 1, name: "Café X" });
+    expect(screen.getByRole("button", { name: /more actions for café x/i })).toBeInTheDocument();
+    // the mock inlines menu items, so the item is reachable by role
+    expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
   });
 
-  test("calls createShare and opens popover on desktop (no navigator.share)", async () => {
+  test("without navigator.share it copies the link and confirms once", async () => {
     (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue(basePlace);
     (shareService.createShare as ReturnType<typeof vi.fn>).mockResolvedValue({
       token: "tok123",
@@ -89,42 +96,18 @@ describe("ShareButton", () => {
     });
 
     renderDetail();
-    await waitFor(() => expect(screen.getByText("Share")).toBeInTheDocument());
-    fireEvent.click(screen.getByText("Share"));
+    fireEvent.click(await screen.findByRole("button", { name: "Share" }));
 
     await waitFor(() => expect(shareService.createShare).toHaveBeenCalledWith("place-1"));
-    expect(screen.getByTestId("popover-content")).toBeInTheDocument();
-    expect(screen.getByText("WhatsApp")).toBeInTheDocument();
-    expect(screen.getByText("Copy link")).toBeInTheDocument();
-  });
-
-  test("copy link shows copied state", async () => {
-    (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue(basePlace);
-    (shareService.createShare as ReturnType<typeof vi.fn>).mockResolvedValue({
-      token: "tok123",
-      url: "https://booraali.com/share/tok123",
-    });
-
-    renderDetail();
-    await waitFor(() => expect(screen.getByText("Share")).toBeInTheDocument());
-    fireEvent.click(screen.getByText("Share"));
-    await waitFor(() => expect(screen.getByText("Copy link")).toBeInTheDocument());
-    fireEvent.click(screen.getByText("Copy link"));
-
-    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      "https://booraali.com/share/tok123"
-    ));
-    await waitFor(() => expect(screen.getByText("Link copied!")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("https://booraali.com/share/tok123"),
+    );
+    expect(toast.success).toHaveBeenCalledTimes(1);
   });
 
   test("uses native share API when available", async () => {
-    const shareMock = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "share", {
-      value: shareMock,
-      configurable: true,
-      writable: true,
-    });
-
+    const shareSpy = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: shareSpy, configurable: true });
     (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue(basePlace);
     (shareService.createShare as ReturnType<typeof vi.fn>).mockResolvedValue({
       token: "tok123",
@@ -132,16 +115,11 @@ describe("ShareButton", () => {
     });
 
     renderDetail();
-    await waitFor(() => expect(screen.getByText("Share")).toBeInTheDocument(), { timeout: 3000 });
-    fireEvent.click(screen.getByText("Share"));
+    fireEvent.click(await screen.findByRole("button", { name: "Share" }));
 
-    await waitFor(
-      () =>
-        expect(shareMock).toHaveBeenCalledWith({
-          title: "Café X",
-          url: "https://booraali.com/share/tok123",
-        }),
-      { timeout: 3000 }
+    await waitFor(() =>
+      expect(shareSpy).toHaveBeenCalledWith({ title: "Café X", url: "https://booraali.com/share/tok123" }),
     );
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
   });
 });

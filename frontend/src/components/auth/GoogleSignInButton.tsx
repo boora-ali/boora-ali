@@ -126,11 +126,11 @@ export function GoogleSignInButton({ onSuccess }: Props) {
   }
 
   return (
-    <div className="space-y-3 border-[3px] border-border bg-surface p-3 shadow-[3px_3px_0_var(--color-shadow)]">
-      <p className="text-sm font-bold text-text">{t("auth.login.google")}</p>
-      {loading && <p className="text-sm text-text/75">{t("auth.login.googleLoading")}</p>}
+    <div className="space-y-2">
+      <p className="sr-only">{t("auth.login.google")}</p>
+      {loading && <p role="status" className="text-sm text-muted">{t("auth.login.googleLoading")}</p>}
       <div ref={containerRef} />
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="text-sm text-text">{error}</p>}
     </div>
   );
 }

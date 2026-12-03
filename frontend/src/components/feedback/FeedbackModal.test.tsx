@@ -66,5 +66,5 @@ test("permite enviar bug e mostra erro inline quando a request falha", async () 
   await waitFor(() =>
     expect(screen.getByText(/could not send it right now/i)).toBeInTheDocument(),
   );
-  expect(mockedToast.error).toHaveBeenCalled();
+  expect(mockedToast.error).not.toHaveBeenCalled();
 });

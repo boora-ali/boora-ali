@@ -122,12 +122,12 @@ export function FeedbackModal({ open, onOpenChange }: Props) {
               {...form.register("message")}
             />
             {form.formState.errors.message && (
-              <p className="text-sm text-destructive">{form.formState.errors.message.message}</p>
+              <p role="alert" className="text-sm text-destructive">{form.formState.errors.message.message}</p>
             )}
           </div>
 
           {form.formState.errors.root && (
-            <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>
+            <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p>
           )}
 
           <DialogFooter>
