@@ -4,10 +4,10 @@ export interface Visit {
   public_id: string;
   place: number;
   visited_at: string;
-  environment_rating: number;
-  service_rating: number;
-  overall_rating: number;
-  would_return: boolean;
+  environment_rating: number | null;
+  service_rating: number | null;
+  overall_rating: number | null;
+  would_return: boolean | null;
   general_notes?: string;
   photo?: string;
   items?: VisitItem[];

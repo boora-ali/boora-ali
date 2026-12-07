@@ -104,9 +104,9 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
         )}
       </div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
-        <span>{t("visitCard.overall")}: {fmtRating(visit.overall_rating)}</span>
-        <span>{t("visitCard.environment")}: {fmtRating(visit.environment_rating)}</span>
-        <span>{t("visitCard.service")}: {fmtRating(visit.service_rating)}</span>
+        <span>{t("visitCard.overall")}: {fmtRating(visit.overall_rating ?? 0)}</span>
+        <span>{t("visitCard.environment")}: {fmtRating(visit.environment_rating ?? 0)}</span>
+        <span>{t("visitCard.service")}: {fmtRating(visit.service_rating ?? 0)}</span>
       </div>
       {visit.general_notes && (
         <p className="mt-2 text-sm text-muted">{visit.general_notes}</p>
@@ -166,7 +166,7 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
                 <div className="space-y-0.5 p-2">
                   <p className="truncate font-medium">{it.name}</p>
                   <p className="text-xs text-muted">{t(`itemType.${it.type}`)}</p>
-                  <p className="text-xs text-muted">{fmtRating(it.rating)} · {fmtPrice(it.price)}</p>
+                  <p className="text-xs text-muted">{fmtRating(it.rating ?? 0)} · {fmtPrice(it.price)}</p>
                   {it.notes && <p className="truncate text-xs text-muted">{it.notes}</p>}
                 </div>
               </div>

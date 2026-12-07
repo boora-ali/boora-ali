@@ -215,7 +215,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
             <FormItem>
               <FormLabel>{t("visitForm.environmentRating")}</FormLabel>
               <FormControl>
-                <RatingInput value={field.value} onChange={field.onChange} />
+                <RatingInput value={field.value ?? 0} onChange={field.onChange} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -228,7 +228,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
             <FormItem>
               <FormLabel>{t("visitForm.serviceRating")}</FormLabel>
               <FormControl>
-                <RatingInput value={field.value} onChange={field.onChange} />
+                <RatingInput value={field.value ?? 0} onChange={field.onChange} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -241,7 +241,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
             <FormItem>
               <FormLabel>{t("visitForm.overallRating")}</FormLabel>
               <FormControl>
-                <RatingInput value={field.value} onChange={field.onChange} />
+                <RatingInput value={field.value ?? 0} onChange={field.onChange} />
               </FormControl>
               <FormMessage />
             </FormItem>

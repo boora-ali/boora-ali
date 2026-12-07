@@ -227,7 +227,7 @@ export function VisitItemForm({ defaultValues, onSave, className = "" }: Props) 
             <FormItem>
               <FormLabel>{t("visitItemForm.rating")}</FormLabel>
               <FormControl>
-                <RatingInput value={field.value} onChange={field.onChange} />
+                <RatingInput value={field.value ?? 0} onChange={field.onChange} />
               </FormControl>
               <FormMessage />
             </FormItem>
