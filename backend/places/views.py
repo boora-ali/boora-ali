@@ -1,7 +1,6 @@
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -222,6 +221,17 @@ class VisitViewSet(WriteViewSetBase):
     def perform_destroy(self, instance):
         PlaceLifecycleService.soft_delete_visit(instance)
 
+    @action(detail=True, methods=["post"], url_path="restore")
+    def restore(self, request, public_id=None):
+        visit = get_object_or_404(
+            Visit,
+            public_id=public_id,
+            place__user=request.user,
+            place__deleted_at__isnull=True,
+        )
+        PlaceLifecycleService.restore_visit(visit)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
     @action(detail=True, methods=["post"], url_path="items")
     def add_item(self, request, public_id=None):
         visit = self.get_object()
@@ -295,8 +305,18 @@ class VisitItemViewSet(WriteViewSetBase):
         )
 
     def perform_destroy(self, instance):
-        instance.deleted_at = timezone.now()
-        instance.save(update_fields=["deleted_at"])
+        PlaceLifecycleService.soft_delete_item(instance)
+
+    @action(detail=True, methods=["post"], url_path="restore")
+    def restore(self, request, public_id=None):
+        item = get_object_or_404(
+            VisitItem,
+            public_id=public_id,
+            visit__place__user=request.user,
+            visit__place__deleted_at__isnull=True,
+        )
+        PlaceLifecycleService.restore_item(item)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):

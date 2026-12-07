@@ -124,6 +124,42 @@ class PlaceLifecycleService:
             visit.save(update_fields=["deleted_at"])
 
     @staticmethod
+    def restore_visit(visit) -> None:
+        """Restaura Visit e os VisitItems apagados junto com ela."""
+        from .models import VisitItem
+
+        with transaction.atomic():
+            deleted_at = visit.deleted_at
+            if deleted_at is None:
+                return
+            PlaceLifecycleService.save_deleted_at_with_history(
+                VisitItem.objects.filter(visit=visit, deleted_at=deleted_at),
+                None,
+            )
+            visit.deleted_at = None
+            visit.save(update_fields=["deleted_at"])
+
+    @staticmethod
+    def soft_delete_item(item) -> None:
+        from .models import VisitItem
+
+        with transaction.atomic():
+            PlaceLifecycleService.save_deleted_at_with_history(
+                VisitItem.objects.filter(pk=item.pk, deleted_at__isnull=True),
+                timezone.now(),
+            )
+
+    @staticmethod
+    def restore_item(item) -> None:
+        from .models import VisitItem
+
+        with transaction.atomic():
+            PlaceLifecycleService.save_deleted_at_with_history(
+                VisitItem.objects.filter(pk=item.pk, deleted_at__isnull=False),
+                None,
+            )
+
+    @staticmethod
     def restore_place(place: Place) -> None:
         from .models import Visit, VisitItem
 
