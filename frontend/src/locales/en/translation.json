@@ -576,6 +576,7 @@
     "loadError": "We could not load your collections.",
     "deleteError": "We could not delete the collection. Please try again.",
     "createdToast": "Collection created",
+    "deletedToast": "Collection deleted",
     "emptyDescription": "A collection groups places from your diary, like \"Cafés to work from\".",
     "placesCount_one": "{{count}} place",
     "placesCount_other": "{{count}} places",

@@ -210,6 +210,28 @@ test("delete removes immediately without a dialog, navigates and offers undo", a
   );
 });
 
+test("undo restores the place and navigates back to it", async () => {
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    ...basePlace,
+    coords_status: "resolved",
+  });
+  (placesService.remove as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+  (placesService.restore as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+
+  renderDetail();
+  await screen.findByText("Café X");
+  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+  await waitFor(() => expect(toast).toHaveBeenCalled());
+
+  const options = (toast as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1] as {
+    action: { onClick: () => void };
+  };
+  options.action.onClick();
+
+  await waitFor(() => expect(placesService.restore).toHaveBeenCalledWith("place-1"));
+  await waitFor(() => expect(navigateSpy).toHaveBeenLastCalledWith("/places/place-1"));
+});
+
 test("renders cover photo via AuthImage", async () => {
   (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
     ...basePlace,

@@ -576,6 +576,7 @@
     "loadError": "Não conseguimos carregar suas coleções.",
     "deleteError": "Não conseguimos excluir a coleção. Tente de novo.",
     "createdToast": "Coleção criada",
+    "deletedToast": "Coleção excluída",
     "emptyDescription": "Uma coleção junta lugares do seu diário, como \"Cafés para trabalhar\".",
     "placesCount_one": "{{count}} lugar",
     "placesCount_other": "{{count}} lugares",

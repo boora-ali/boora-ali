@@ -232,7 +232,10 @@ export default function PlaceDetailPage() {
           notifyPlacesChanged();
           nav("/places");
         },
-        onRestored: () => notifyPlacesChanged(),
+        onRestored: () => {
+          notifyPlacesChanged();
+          nav(`/places/${publicId}`);
+        },
       });
     } catch {
       toast.error(t("common.error"));

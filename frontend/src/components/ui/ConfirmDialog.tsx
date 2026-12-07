@@ -67,7 +67,7 @@ export function ConfirmDialog({
         </DialogHeader>
         {children}
         {/* < md: Cancel on top, destructive below (outline, not filled). */}
-        <DialogFooter className="gap-2 sm:flex-col md:flex-row md:space-x-0">
+        <DialogFooter className="gap-2 flex-col sm:flex-col md:flex-row md:justify-end md:space-x-0">
           <Button
             ref={cancelRef}
             type="button"
