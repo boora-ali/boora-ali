@@ -33,6 +33,7 @@ from .serializers import (
     PlaceListSerializer,
     PlaceMapPinSerializer,
     PlaceWriteSerializer,
+    QuickEntrySerializer,
     VisitDetailSerializer,
     VisitItemSerializer,
     VisitItemWriteSerializer,
@@ -45,6 +46,7 @@ from .services import (
     PlaceLifecycleService,
     PlaceShareImportStatus,
     PlaceShareService,
+    QuickEntryService,
 )
 from .tasks import resolve_place_coords
 
@@ -502,4 +504,23 @@ class CollectionShareMediaView(APIView):
         return HttpResponse(
             image_data,
             content_type=CollectionShareService.detect_content_type(image_data),
+        )
+
+
+class QuickEntryView(MutationMixin, APIView):
+    """POST /quick-entry/ — create (or reuse) place + visit + items atomically."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = QuickEntrySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        place, visit = QuickEntryService.create(request.user, serializer.validated_data)
+        return Response(
+            {
+                "place_public_id": str(place.public_id),
+                "visit_public_id": str(visit.public_id),
+                "item_public_ids": [str(i.public_id) for i in visit.created_items],
+            },
+            status=status.HTTP_201_CREATED,
         )

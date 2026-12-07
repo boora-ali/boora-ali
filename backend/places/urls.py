@@ -17,6 +17,7 @@ from .views import (
     PlaceShareMediaView,
     PlaceShareRevokeView,
     PlaceViewSet,
+    QuickEntryView,
     VisitItemViewSet,
     VisitViewSet,
 )
@@ -29,6 +30,7 @@ router.register(r"collections", CollectionViewSet, basename="collection")
 router.register(r"categories", CategoryViewSet, basename="category")
 
 urlpatterns = router.urls + [
+    path("quick-entry/", QuickEntryView.as_view(), name="quick-entry"),
     path(
         "places/<place_public_id>/categories/<category_public_id>/",
         PlaceCategoryView.as_view(),

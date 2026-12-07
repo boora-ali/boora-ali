@@ -578,3 +578,43 @@ class CollectionShareService:
     def revoke_share(share: CollectionShare) -> None:
         share.is_active = False
         share.save(update_fields=["is_active"])
+
+
+class QuickEntryService:
+    @staticmethod
+    @transaction.atomic
+    def create(user, data: dict):
+        from .models import Place, PlaceStatus, Visit, VisitItem
+
+        place_data = data["place"]
+        if "public_id" in place_data:
+            place = get_object_or_404(
+                Place.objects.for_user(user), public_id=place_data["public_id"]
+            )
+            if place.status == PlaceStatus.WANT_TO_VISIT:
+                place.status = PlaceStatus.VISITED
+                place.save(update_fields=["status", "updated_at"])
+        else:
+            place = Place.objects.create(
+                user=user,
+                name=place_data["name"].strip(),
+                address=place_data.get("address", ""),
+                status=PlaceStatus.VISITED,
+            )
+
+        visit_fields = {
+            k: v
+            for k, v in data.items()
+            if k not in ("place", "items") and k != "visited_at"
+        }
+        visit = Visit.objects.create(
+            place=place,
+            visited_at=data.get("visited_at") or timezone.now(),
+            **visit_fields,
+        )
+        items = [
+            VisitItem.objects.create(visit=visit, **item)
+            for item in data.get("items", [])
+        ]
+        visit.created_items = items
+        return place, visit
