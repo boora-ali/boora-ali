@@ -36,6 +36,14 @@ export const visitSchema = z.object({
 export type VisitItemRowValue = z.infer<typeof visitItemRowSchema>;
 export type VisitFormValues = z.infer<typeof visitSchema>;
 
+/** A row as sent to the API: no client key, trimmed name, blank price → null. */
+export type ItemPayload = Omit<VisitItemRowValue, "key" | "price"> & { price: string | null };
+
+export function toItemPayload({ key: _key, price, ...row }: VisitItemRowValue): ItemPayload {
+  const trimmed = price.trim();
+  return { ...row, name: row.name.trim(), price: trimmed === "" ? null : trimmed };
+}
+
 let rowSeq = 0;
 export function newRowKey(): string {
   rowSeq += 1;

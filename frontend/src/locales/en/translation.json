@@ -730,5 +730,14 @@
     "remove": "Remove item {{n}}",
     "removed": "Item removed",
     "details": "Details"
+  },
+  "quickEntry": {
+    "title": "Jot it down",
+    "where": "Where are you?",
+    "create": "Create \"{{name}}\"",
+    "saved": "Visit saved",
+    "placeGone": "That place is no longer in your diary. Pick another one.",
+    "placeRequired": "Tell us where you are.",
+    "newPlace": "New place in your diary"
   }
 }

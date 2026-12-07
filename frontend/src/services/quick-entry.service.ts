@@ -40,7 +40,10 @@ export const quickEntryService = {
     api
       .post<QuickEntryResponse>("/quick-entry/", {
         ...payload,
-        items: payload.items?.map((item) => ({ ...item, price: normalizePrice(item.price) })),
+        // Only the fields quick-entry accepts: form rows may carry public_id / photo.
+        items: payload.items?.map(({ name, price, type, rating, notes, would_order_again }) => ({
+          name, type, rating, notes, would_order_again, price: normalizePrice(price),
+        })),
       })
       .then((r) => r.data),
 };

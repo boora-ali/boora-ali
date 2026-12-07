@@ -55,9 +55,7 @@ export default function NewVisitPage() {
           const created = await quickEntryService.create({
             place: { public_id: id! },
             ...visit,
-            items: items.map(({ name, price, type, rating, notes, would_order_again }) => ({
-              name, price, type, rating, notes, would_order_again,
-            })),
+            items,
           });
 
           const uploads: PhotoUpload[] = [];

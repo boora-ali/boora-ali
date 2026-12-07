@@ -12,7 +12,7 @@ src/
                   # Card, Modal, LocationPicker, DateTimePicker, RatingLevel, YesNoChoice, MoreDetails, AuthImage
                   # * = forwardRef obrigatório (ver abaixo)
   components/places/  # PlaceForm, PlaceCard
-  components/visits/  # VisitForm, VisitItemRow (itens inline, sem modal)
+  components/visits/  # VisitForm, VisitItemsField + VisitItemRow (itens inline, sem modal), PlacePicker (combobox do /anotar)
   schemas/        # auth.ts, place.ts, visit.ts — Zod schemas + tipos inferidos
   services/       # api.ts, api-errors.ts, auth/places/visits/visit-items.service.ts,
                   # form-data.ts, geocoding.service.ts
@@ -140,6 +140,7 @@ Qualquer novo componente que aceite `register()` deve seguir o mesmo padrão.
 
 `VisitItemRow` (`value/onChange/onRemove/index`) é controlado pelo `VisitForm` via `setValue("items", ...)`.
 Sem modal. Nova visita salva via `quickEntryService.create` (atômico); fotos sobem depois pelas rotas existentes.
+`/anotar` (`QuickEntryPage`) reusa `VisitItemsField` com `allowPhoto={false}`; rascunho `draft:anotar` verifica o `public_id` restaurado (404 → limpa + `quickEntry.placeGone`).
 
 ## i18n
 

@@ -19,7 +19,7 @@ import { MoreDetails } from "../ui/MoreDetails";
 import { RatingLevel } from "../ui/RatingLevel";
 import { YesNoChoice } from "../ui/YesNoChoice";
 import { DraftBanner } from "../ui/DraftBanner";
-import { VisitItemRow } from "./VisitItemRow";
+import { VisitItemsField } from "./VisitItemsField";
 import { useImagePreview } from "../../hooks/useImagePreview";
 import { useFormDraft } from "../../hooks/useFormDraft";
 import { reportApiError } from "../../utils/form-api-error";
@@ -27,15 +27,16 @@ import { validateImageFile, ALLOWED_IMAGE_ACCEPT } from "../../utils/url";
 import {
   emptyItemRow,
   isBlankRow,
-  newRowKey,
+  toItemPayload,
   visitSchema,
+  type ItemPayload,
   type VisitFormValues,
   type VisitItemRowValue,
 } from "../../schemas/visit";
 import type { Visit } from "../../types/visit";
 
 export type VisitPayload = Omit<VisitFormValues, "items"> & { photo?: string | File };
-export type ItemPayload = Omit<VisitItemRowValue, "key" | "price"> & { price: string | null };
+export type { ItemPayload };
 type InitialItem = Partial<Omit<VisitItem, "photo" | "price">> & { photo?: string | File; price?: number | string | null };
 
 type Props = {
@@ -68,11 +69,6 @@ function toRow(item: InitialItem): VisitItemRowValue {
   };
 }
 
-function toItemPayload({ key: _key, price, ...row }: VisitItemRowValue): ItemPayload {
-  const trimmed = price.trim();
-  return { ...row, name: row.name.trim(), price: trimmed === "" ? null : trimmed };
-}
-
 export function VisitForm({
   initial = {},
   initialItems = [],
@@ -89,8 +85,6 @@ export function VisitForm({
   const { preview, setPreviewFromFile, clearPreview } = useImagePreview(initial.photo ?? null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [editingDate, setEditingDate] = useState(false);
-  const [focusKey, setFocusKey] = useState<string | null>(null);
-  const [removedRow, setRemovedRow] = useState<{ row: VisitItemRowValue; index: number } | null>(null);
 
   const form = useForm<VisitFormValues>({
     resolver: zodResolver(visitSchema),
@@ -126,45 +120,6 @@ export function VisitForm({
   ) => setValue(name, value, { shouldDirty: true });
 
   const setItems = (next: VisitItemRowValue[]) => setValue("items", next, { shouldDirty: true });
-
-  function updateRow(index: number, row: VisitItemRowValue) {
-    setItems(getValues("items").map((current, i) => (i === index ? row : current)));
-  }
-
-  function addRow() {
-    const row = emptyItemRow();
-    setFocusKey(row.key);
-    setItems([...getValues("items"), row]);
-  }
-
-  function insertRow(row: VisitItemRowValue, index: number) {
-    const current = getValues("items");
-    const at = Math.min(index, current.length);
-    setItems([...current.slice(0, at), row, ...current.slice(at)]);
-  }
-
-  function removeRow(index: number) {
-    const current = getValues("items");
-    const row = current[index];
-    setItems(current.filter((_, i) => i !== index));
-
-    if (row.public_id && onRemoveSavedItem) {
-      // Same key on restore would collide with nothing, but a fresh key keeps React state clean.
-      const restoreRow = () => insertRow({ ...row, key: newRowKey() }, index);
-      onRemoveSavedItem(toItemPayload(row), restoreRow).catch(() => {
-        restoreRow();
-        toast.error(t("visitForm.removeItemError"));
-      });
-      return;
-    }
-    setRemovedRow({ row, index });
-  }
-
-  function undoRemoveRow() {
-    if (!removedRow) return;
-    insertRow(removedRow.row, removedRow.index);
-    setRemovedRow(null);
-  }
 
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;
@@ -207,34 +162,13 @@ export function VisitForm({
           <DraftBanner savedAt={draft.pending.savedAt} onContinue={draft.restore} onDiscard={draft.discard} />
         )}
 
-        <section aria-labelledby={`${ids}-items`} className="flex flex-col gap-2">
-          <h2 id={`${ids}-items`} className="text-base font-semibold text-text">{t("visitForm.whatDidYouHave")}</h2>
-          {items.map((row, index) => (
-            <VisitItemRow
-              key={row.key}
-              index={index}
-              value={row}
-              autoFocus={row.key === focusKey}
-              nameError={(() => {
-                const message = errors.items?.[index]?.name?.message;
-                return message ? t(message) : undefined;
-              })()}
-              onChange={(next) => updateRow(index, next)}
-              onRemove={() => removeRow(index)}
-            />
-          ))}
-          {removedRow && (
-            <div role="status" className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-dashed border-border px-3 text-sm text-muted">
-              <span>{t("visitItem.removed")}</span>
-              <Button type="button" variant="ghost" className="min-h-11" onClick={undoRemoveRow}>
-                {t("undo.action")}
-              </Button>
-            </div>
-          )}
-          <Button type="button" variant="outline" className="min-h-11 w-fit" onClick={addRow}>
-            {t("visitForm.addAnother")}
-          </Button>
-        </section>
+        <VisitItemsField
+          items={items}
+          getItems={() => getValues("items")}
+          setItems={setItems}
+          nameErrorAt={(index) => errors.items?.[index]?.name?.message}
+          onRemoveSavedItem={onRemoveSavedItem}
+        />
 
         <YesNoChoice
           label={t("visitForm.wouldReturn")}

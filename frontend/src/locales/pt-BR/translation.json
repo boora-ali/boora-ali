@@ -730,5 +730,14 @@
     "remove": "Remover item {{n}}",
     "removed": "Item removido",
     "details": "Detalhes"
+  },
+  "quickEntry": {
+    "title": "Anotar",
+    "where": "Onde você está?",
+    "create": "Criar \"{{name}}\"",
+    "saved": "Visita salva",
+    "placeGone": "Esse lugar não está mais no diário. Escolha outro.",
+    "placeRequired": "Diga onde você está.",
+    "newPlace": "Novo lugar no diário"
   }
 }

@@ -265,7 +265,7 @@ export default function PlaceDetailPage() {
   const mapsUrl = sanitizeUrl(place.maps_url);
   const instagramUrl = sanitizeUrl(place.instagram_url);
   const categories = place.categories?.map((category) => category.name).join(", ") || place.category;
-  const newVisitHref = `/places/${place.public_id}/visits/new`;
+  const newVisitHref = `/anotar?place=${place.public_id}`;
   const hasAbout = Boolean(place.address || instagramUrl || mapsUrl || hasCoordinates || place.notes);
 
   return (

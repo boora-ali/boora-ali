@@ -189,12 +189,19 @@ export default function PlacesPage() {
           </>
         }
         action={
-          <Button asChild data-testid="places-new-place-button">
-            <Link to="/places/new" data-testid="places-new-place-link">
-              <Plus aria-hidden="true" />
-              {t("places.new")}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" data-testid="places-new-place-button">
+              <Link to="/places/new" data-testid="places-new-place-link">
+                {t("places.new")}
+              </Link>
+            </Button>
+            <Button asChild data-testid="places-quick-entry-button">
+              <Link to="/anotar">
+                <Plus aria-hidden="true" />
+                {t("quickEntry.title")}
+              </Link>
+            </Button>
+          </div>
         }
       />
 

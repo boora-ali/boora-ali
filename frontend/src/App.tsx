@@ -20,6 +20,7 @@ const NewPlacePage = lazy(() => import("./routes/NewPlacePage"));
 const EditPlacePage = lazy(() => import("./routes/EditPlacePage"));
 const PlaceDetailPage = lazy(() => import("./routes/PlaceDetailPage"));
 const NewVisitPage = lazy(() => import("./routes/NewVisitPage"));
+const QuickEntryPage = lazy(() => import("./routes/QuickEntryPage"));
 const EditVisitPage = lazy(() => import("./routes/EditVisitPage"));
 const AccountPage = lazy(() => import("./routes/AccountPage"));
 const TrashPage = lazy(() => import("./routes/TrashPage"));
@@ -100,6 +101,16 @@ export default function App() {
                   <ProtectedRoute>
                     <ProtectedLayout>
                       <TrashPage />
+                    </ProtectedLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/anotar"
+                element={
+                  <ProtectedRoute>
+                    <ProtectedLayout>
+                      <QuickEntryPage />
                     </ProtectedLayout>
                   </ProtectedRoute>
                 }

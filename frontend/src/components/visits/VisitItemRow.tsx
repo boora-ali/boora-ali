@@ -26,10 +26,12 @@ export type VisitItemRowProps = {
   nameError?: string;
   /** Focuses the name input on mount (newly added row). */
   autoFocus?: boolean;
+  /** Hides the photo picker (quick entry: photos come later, from the full form). */
+  allowPhoto?: boolean;
 };
 
 /** One inline item: name + price visible; the rest under a per-row "Details" disclosure. */
-export function VisitItemRow({ value, onChange, onRemove, index, nameError, autoFocus = false }: VisitItemRowProps) {
+export function VisitItemRow({ value, onChange, onRemove, index, nameError, autoFocus = false, allowPhoto = true }: VisitItemRowProps) {
   const { t } = useTranslation();
   const n = index + 1;
   const ids = useId();
@@ -152,45 +154,47 @@ export function VisitItemRow({ value, onChange, onRemove, index, nameError, auto
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <p className="text-sm font-medium text-text">{t("visitItemForm.photo")}</p>
-          <input
-            ref={fileRef}
-            type="file"
-            accept={ALLOWED_IMAGE_ACCEPT}
-            className="hidden"
-            data-testid={`item-photo-input-${index}`}
-            onChange={handleFile}
-          />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="relative flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-input bg-secondary/50 text-muted hover:bg-secondary"
-          >
-            {preview ? (
-              <ImageWithSpinner
-                src={preview}
-                alt={value.name || t("visitItemForm.itemPhotoAlt")}
-                className="h-full w-full object-cover"
-                spinnerClassName="rounded-none"
-              />
-            ) : (
-              <span className="flex flex-col items-center gap-1">
-                <ImageIcon className="h-6 w-6" aria-hidden="true" />
-                <span className="text-sm">{t("placeForm.uploadPhoto")}</span>
-              </span>
-            )}
-          </button>
-          {preview && (
+        {allowPhoto && (
+          <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-medium text-text">{t("visitItemForm.photo")}</p>
+            <input
+              ref={fileRef}
+              type="file"
+              accept={ALLOWED_IMAGE_ACCEPT}
+              className="hidden"
+              data-testid={`item-photo-input-${index}`}
+              onChange={handleFile}
+            />
             <button
               type="button"
-              onClick={removePhoto}
-              className="min-h-11 w-fit text-sm text-muted underline-offset-4 hover:text-text hover:underline"
+              onClick={() => fileRef.current?.click()}
+              className="relative flex h-28 w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-input bg-secondary/50 text-muted hover:bg-secondary"
             >
-              {t("placeForm.removePhoto")}
+              {preview ? (
+                <ImageWithSpinner
+                  src={preview}
+                  alt={value.name || t("visitItemForm.itemPhotoAlt")}
+                  className="h-full w-full object-cover"
+                  spinnerClassName="rounded-none"
+                />
+              ) : (
+                <span className="flex flex-col items-center gap-1">
+                  <ImageIcon className="h-6 w-6" aria-hidden="true" />
+                  <span className="text-sm">{t("placeForm.uploadPhoto")}</span>
+                </span>
+              )}
             </button>
-          )}
-        </div>
+            {preview && (
+              <button
+                type="button"
+                onClick={removePhoto}
+                className="min-h-11 w-fit text-sm text-muted underline-offset-4 hover:text-text hover:underline"
+              >
+                {t("placeForm.removePhoto")}
+              </button>
+            )}
+          </div>
+        )}
       </MoreDetails>
     </div>
   );
