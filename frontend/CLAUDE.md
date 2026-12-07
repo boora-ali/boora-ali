@@ -9,10 +9,10 @@ src/
   routes/         # LoginPage, RegisterPage, PlacesPage, PlaceDetailPage,
                   # New/EditPlacePage, New/EditVisitPage, AccountPage
   components/ui/  # Button, Input*, Select*, Textarea*, PasswordInput*,
-                  # Card, Modal, LocationPicker, DateTimePicker, RatingInput, AuthImage
+                  # Card, Modal, LocationPicker, DateTimePicker, RatingLevel, YesNoChoice, MoreDetails, AuthImage
                   # * = forwardRef obrigatório (ver abaixo)
   components/places/  # PlaceForm, PlaceCard
-  components/visits/  # VisitForm, VisitItemForm
+  components/visits/  # VisitForm, VisitItemRow (itens inline, sem modal)
   schemas/        # auth.ts, place.ts, visit.ts — Zod schemas + tipos inferidos
   services/       # api.ts, api-errors.ts, auth/places/visits/visit-items.service.ts,
                   # form-data.ts, geocoding.service.ts
@@ -93,7 +93,7 @@ const onSubmit = async (data: MyFormValues) => {
 
 **`register()` vs `Controller`**:
 - `register()` → inputs HTML nativos (`<input>`, `<textarea>`)
-- `Controller` → `RatingInput`, `DateTimePicker`, `Select` com cast de tipo, checkboxes controlados
+- `Controller` → `RatingLevel`, `DateTimePicker`, `Select` com cast de tipo, checkboxes controlados
 
 ## Schemas (`src/schemas/`)
 
@@ -103,7 +103,7 @@ Editar os existentes antes de criar novos:
 |---------|-------------------|
 | `auth.ts` | `loginSchema`, `registerSchema`, `changePasswordSchema`, `updateProfileSchema` |
 | `place.ts` | `placeSchema` (lat/lng como `z.string()`, sem cover_photo) |
-| `visit.ts` | `visitSchema`, `visitItemSchema` (sem photo — estado local) |
+| `visit.ts` | `visitSchema` (com `items: visitItemRowSchema[]`; foto do item vive na linha), helpers `emptyItemRow`/`isBlankRow` |
 
 **Regra**: `cover_photo` e `photo` são **sempre estado local** (`File | null` + preview URL). Nunca registrar como campo RHF. Adicionar ao payload em `onFormSubmit`:
 ```ts
@@ -136,23 +136,10 @@ Input.displayName = "Input";
 Componentes com forwardRef: `Input`, `Select`, `Textarea`, `PasswordInput`.
 Qualquer novo componente que aceite `register()` deve seguir o mesmo padrão.
 
-## VisitItemForm — submit externo via `form` attr
+## VisitForm — itens inline
 
-O `VisitItemForm` renderiza dentro de um `Modal` no `VisitForm`. O botão Salvar fica fora do `<form>`:
-
-```tsx
-// VisitItemForm.tsx
-export const VISIT_ITEM_FORM_ID = "visit-item-form";
-<form id={VISIT_ITEM_FORM_ID} onSubmit={handleSubmit(onSubmit)}>
-
-// VisitForm.tsx — botão no Modal, fora do form
-<Button type="submit" form={VISIT_ITEM_FORM_ID}>Salvar</Button>
-
-// draftKey reseta o form ao abrir o modal
-const [draftKey, setDraftKey] = useState(0);
-function openAdd() { setDraftKey(k => k + 1); setModalOpen(true); }
-<VisitItemForm key={draftKey} defaultValues={...} onSave={handleItemSave} />
-```
+`VisitItemRow` (`value/onChange/onRemove/index`) é controlado pelo `VisitForm` via `setValue("items", ...)`.
+Sem modal. Nova visita salva via `quickEntryService.create` (atômico); fotos sobem depois pelas rotas existentes.
 
 ## i18n
 

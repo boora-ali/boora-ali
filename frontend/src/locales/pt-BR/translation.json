@@ -347,11 +347,11 @@
   },
   "visitForm": {
     "visitedAt": "Visitado em",
-    "environmentRating": "Ambiente (0-10)",
-    "serviceRating": "Atendimento (0-10)",
-    "overallRating": "Geral (0-10)",
-    "wouldReturn": "Eu voltaria nesse lugar",
-    "generalNotes": "Observações gerais",
+    "environmentRating": "Ambiente",
+    "serviceRating": "Atendimento",
+    "overallRating": "Nota geral",
+    "wouldReturn": "Voltaria?",
+    "generalNotes": "Observações",
     "notesPlaceholder": "Como foi? O que ficou de memória?",
     "photo": "Foto",
     "visitPhotoAlt": "Foto da visita",
@@ -372,7 +372,14 @@
       "consumed": "O que registrou?",
       "photo": "Foto da visita"
     },
-    "removeItemDescription": "O item sai desta visita quando você salvar."
+    "removeItemDescription": "O item sai desta visita quando você salvar.",
+    "newTitleFor": "Nova visita a {{place}}",
+    "whatDidYouHave": "O que você comeu?",
+    "addAnother": "+ outro item",
+    "when": "Hoje, {{time}} · mudar",
+    "whenDate": "{{date}} · mudar",
+    "detailRating": "Detalhar nota",
+    "photoNotSent": "Foto não enviada"
   },
   "status": {
     "want_to_visit": "Quero visitar",
@@ -393,7 +400,7 @@
     "name": "Nome do item",
     "namePlaceholder": "Prato, exercício, exposição...",
     "type": "Tipo",
-    "rating": "Avaliação (0-10)",
+    "rating": "Nota",
     "price": "Preço (R$)",
     "notes": "Comentários",
     "notesPlaceholder": "Detalhes, anotações...",
@@ -496,7 +503,9 @@
     "moreActions": "Mais ações",
     "tryAgain": "Tentar de novo",
     "optional": "(opcional)",
-    "loadingPage": "Carregando"
+    "loadingPage": "Carregando",
+    "yes": "Sim",
+    "no": "Não"
   },
   "notifications": {
     "title": "Notificações",
@@ -713,5 +722,13 @@
   "form": {
     "moreDetails": "Mais detalhes",
     "required": "(obrigatório)"
+  },
+  "visitItem": {
+    "wouldOrderAgain": "Pediria de novo?",
+    "name": "Item {{n}}",
+    "price": "Preço do item {{n}}",
+    "remove": "Remover item {{n}}",
+    "removed": "Item removido",
+    "details": "Detalhes"
   }
 }

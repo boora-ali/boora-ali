@@ -9,6 +9,8 @@ type MoreDetailsProps = {
   label?: string;
   /** Forces the content open (e.g. a validation error inside it) without changing the remembered state. */
   forceOpen?: boolean;
+  /** When false, starts closed and does not touch localStorage (e.g. repeated rows). Default true. */
+  remember?: boolean;
   children: ReactNode;
 };
 
@@ -23,15 +25,19 @@ function readOpen(id: string): boolean {
 }
 
 /** Collapsed-by-default disclosure. Children are not mounted while closed. */
-export function MoreDetails({ id, label, forceOpen = false, children }: MoreDetailsProps) {
+export function MoreDetails({ id, label, forceOpen = false, remember = true, children }: MoreDetailsProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(() => readOpen(id));
+  const [open, setOpen] = useState(() => (remember ? readOpen(id) : false));
   const contentId = useId();
   const expanded = open || forceOpen;
   const Icon = expanded ? ChevronUp : ChevronDown;
 
   function toggle() {
     const next = !expanded;
+    if (!remember) {
+      setOpen(next);
+      return;
+    }
     try {
       localStorage.setItem(storageKey(id), next ? "1" : "0");
     } catch {

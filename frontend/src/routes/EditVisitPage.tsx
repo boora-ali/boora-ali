@@ -9,6 +9,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import type { Visit } from "../types/visit";
 import { PageState } from "../components/ui/PageState";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
+import { undoableDelete } from "../utils/undoable-delete";
 type LocationState = { visit?: Visit; placePublicId?: string };
 
 export default function EditVisitPage() {
@@ -67,20 +68,27 @@ export default function EditVisitPage() {
         <div className="space-y-4">
           <PageHeader title={t("visitForm.editTitle")} />
           <VisitForm
+            key={visit?.public_id}
             initial={visit ?? undefined}
             initialItems={visit?.items ?? []}
+            draftKey={visit ? `visit:edit:${visit.public_id}` : undefined}
             onDirtyChange={setIsDirty}
+            onRemoveSavedItem={async (item, restoreRow) => {
+              const itemId = item.public_id!;
+              await undoableDelete({
+                remove: () => visitItemsService.remove(itemId),
+                restore: () => visitItemsService.restore(itemId),
+                message: t("undo.itemDeleted"),
+                undoLabel: t("undo.action"),
+                onRestored: restoreRow,
+              });
+            }}
             onSubmit={async (visitData, items) => {
-              const previousItems = visit?.items ?? [];
-              const itemIds = new Set(items.flatMap((item) => item.public_id ? [item.public_id] : []));
               await Promise.all([
                 visitsService.update(id!, visitData),
-                ...items.map(({ public_id, visit: _visit, created_at: _createdAt, updated_at: _updatedAt, ...item }) => public_id
+                ...items.map(({ public_id, ...item }) => public_id
                   ? visitItemsService.update(public_id, item)
                   : visitItemsService.create(id!, item)),
-                ...previousItems
-                  .filter((item) => !itemIds.has(item.public_id))
-                  .map((item) => visitItemsService.remove(item.public_id)),
               ]);
               nav(state.placePublicId ? `/places/${state.placePublicId}` : "/places", { replace: true });
             }}

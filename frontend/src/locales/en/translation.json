@@ -347,11 +347,11 @@
   },
   "visitForm": {
     "visitedAt": "Visited at",
-    "environmentRating": "Environment (0-10)",
-    "serviceRating": "Service (0-10)",
-    "overallRating": "Overall (0-10)",
-    "wouldReturn": "I would come back here",
-    "generalNotes": "General notes",
+    "environmentRating": "Environment",
+    "serviceRating": "Service",
+    "overallRating": "Overall rating",
+    "wouldReturn": "Would you return?",
+    "generalNotes": "Notes",
     "notesPlaceholder": "How was it? What stood out?",
     "photo": "Photo",
     "visitPhotoAlt": "Visit photo",
@@ -372,7 +372,14 @@
       "consumed": "What did you log?",
       "photo": "Visit photo"
     },
-    "removeItemDescription": "The item leaves this visit when you save."
+    "removeItemDescription": "The item leaves this visit when you save.",
+    "newTitleFor": "New visit to {{place}}",
+    "whatDidYouHave": "What did you have?",
+    "addAnother": "+ another item",
+    "when": "Today, {{time}} · change",
+    "whenDate": "{{date}} · change",
+    "detailRating": "Detail rating",
+    "photoNotSent": "Photo not sent"
   },
   "status": {
     "want_to_visit": "Want to visit",
@@ -393,7 +400,7 @@
     "name": "Item name",
     "namePlaceholder": "Dish, exercise, exhibit...",
     "type": "Type",
-    "rating": "Rating (0-10)",
+    "rating": "Rating",
     "price": "Price",
     "notes": "Comments",
     "notesPlaceholder": "Details, notes...",
@@ -496,7 +503,9 @@
     "moreActions": "More actions",
     "tryAgain": "Try again",
     "optional": "(optional)",
-    "loadingPage": "Loading"
+    "loadingPage": "Loading",
+    "yes": "Yes",
+    "no": "No"
   },
   "notifications": {
     "title": "Notifications",
@@ -713,5 +722,13 @@
   "form": {
     "moreDetails": "More details",
     "required": "(required)"
+  },
+  "visitItem": {
+    "wouldOrderAgain": "Would you order it again?",
+    "name": "Item {{n}}",
+    "price": "Price of item {{n}}",
+    "remove": "Remove item {{n}}",
+    "removed": "Item removed",
+    "details": "Details"
   }
 }
