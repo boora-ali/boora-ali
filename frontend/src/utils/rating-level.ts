@@ -14,3 +14,8 @@ const LEVEL_RATING: Record<RatingLevelKey, number> = { bad: 3, ok: 6, great: 9 }
 export function levelToRating(l: RatingLevelKey | null): number | null {
   return l ? LEVEL_RATING[l] : null;
 }
+
+export function ratingLabel(t: (key: string) => string, n: number | string | null | undefined): string | null {
+  const level = ratingToLevel(n);
+  return level ? t(`rating.${level}`) : null;
+}

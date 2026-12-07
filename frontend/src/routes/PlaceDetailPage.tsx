@@ -32,7 +32,8 @@ import { ImageWithSpinner } from "../components/ui/ImageWithSpinner";
 import { SectionLoading } from "../components/ui/SectionLoading";
 import { OverflowMenu } from "../components/ui/OverflowMenu";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
-import { fmtPrice, fmtRating } from "../utils/formatters";
+import { fmtPrice } from "../utils/formatters";
+import { ratingLabel } from "../utils/rating-level";
 import { sanitizeUrl } from "../utils/url";
 import { notifyPlacesChanged } from "../utils/places-state";
 import NotFoundPage from "./NotFoundPage";
@@ -387,7 +388,7 @@ export default function PlaceDetailPage() {
             <SummaryStat label={t("placeDetail.consumables.items")} value={place.consumables_count} />
             <SummaryStat
               label={t("placeDetail.consumables.avgRating")}
-              value={place.average_consumable_rating == null ? t("common.na") : fmtRating(place.average_consumable_rating)}
+              value={place.average_consumable_rating == null ? t("common.na") : (ratingLabel(t, place.average_consumable_rating) ?? t("common.na"))}
             />
             <SummaryStat
               label={t("placeDetail.consumables.totalSpent")}

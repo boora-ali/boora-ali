@@ -90,10 +90,17 @@ test("shows formatted date", () => {
   expect(screen.getByText(/2026/)).toBeInTheDocument();
 });
 
-test("shows overall rating via fmtRating", () => {
-  render(<VisitCard visit={baseVisit} />);
-  // fmtRating(8) = "8.0"; span includes label "Overall: 8.0"
-  expect(screen.getByText(/overall.*8[.,]0/i)).toBeInTheDocument();
+test("shows ratings as words, never numbers", () => {
+  const { container } = render(<VisitCard visit={{ ...baseVisit, overall_rating: 9 }} />);
+  expect(screen.getByText("Overall: Great")).toBeInTheDocument();
+  expect(screen.getByText("Environment: Great")).toBeInTheDocument();
+  expect(container.textContent).not.toMatch(/\d[.,]\d/);
+});
+
+test("does not render a label for a null rating", () => {
+  render(<VisitCard visit={{ ...baseVisit, overall_rating: null, environment_rating: null }} />);
+  expect(screen.queryByText(/Overall/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Environment/)).not.toBeInTheDocument();
 });
 
 test("shows general_notes when provided", () => {

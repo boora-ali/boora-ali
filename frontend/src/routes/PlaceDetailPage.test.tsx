@@ -396,3 +396,18 @@ test("delete confirmation focuses Cancel first (safe default)", async () => {
   const dialog = await screen.findByRole("dialog");
   await waitFor(() => expect(within(dialog).getByRole("button", { name: /cancel/i })).toHaveFocus());
 });
+
+test("shows average consumable rating as a word", async () => {
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue({
+    ...basePlace,
+    consumables_count: 2,
+    average_consumable_rating: 6.5,
+    total_consumed_amount: "20.00",
+  });
+
+  renderDetail();
+
+  expect(await screen.findByText("Average item rating")).toBeInTheDocument();
+  expect(screen.getByText("Ok")).toBeInTheDocument();
+  expect(screen.queryByText(/6[.,]5/)).not.toBeInTheDocument();
+});

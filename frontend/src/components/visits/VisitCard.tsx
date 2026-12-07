@@ -7,7 +7,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Check, ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { OverflowMenu } from "../ui/OverflowMenu";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
-import { fmtDate, fmtRating, fmtPrice } from "../../utils/formatters";
+import { fmtDate, fmtPrice } from "../../utils/formatters";
+import { ratingLabel } from "../../utils/rating-level";
 import { ImageWithSpinner } from "../ui/ImageWithSpinner";
 import { visitsService } from "../../services/visits.service";
 import { ResponsiveCardCarousel } from "../ui/ResponsiveCardCarousel";
@@ -21,6 +22,11 @@ type Props = {
 
 export function VisitCard({ visit, onEdit, onDelete }: Props) {
   const { t } = useTranslation();
+  const ratingRows = [
+    ["overall", visit.overall_rating],
+    ["environment", visit.environment_rating],
+    ["service", visit.service_rating],
+  ] as const;
   const [open, setOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -104,9 +110,10 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
         )}
       </div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
-        <span>{t("visitCard.overall")}: {fmtRating(visit.overall_rating ?? 0)}</span>
-        <span>{t("visitCard.environment")}: {fmtRating(visit.environment_rating ?? 0)}</span>
-        <span>{t("visitCard.service")}: {fmtRating(visit.service_rating ?? 0)}</span>
+        {ratingRows.map(([key, value]) => {
+          const label = ratingLabel(t, value);
+          return label ? <span key={key}>{t(`visitCard.${key}`)}: {label}</span> : null;
+        })}
       </div>
       {visit.general_notes && (
         <p className="mt-2 text-sm text-muted">{visit.general_notes}</p>
@@ -166,7 +173,7 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
                 <div className="space-y-0.5 p-2">
                   <p className="truncate font-medium">{it.name}</p>
                   <p className="text-xs text-muted">{t(`itemType.${it.type}`)}</p>
-                  <p className="text-xs text-muted">{fmtRating(it.rating ?? 0)} · {fmtPrice(it.price)}</p>
+                  <p className="text-xs text-muted">{[ratingLabel(t, it.rating), fmtPrice(it.price)].filter(Boolean).join(" · ")}</p>
                   {it.notes && <p className="truncate text-xs text-muted">{it.notes}</p>}
                 </div>
               </div>

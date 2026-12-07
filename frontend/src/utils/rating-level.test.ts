@@ -18,3 +18,17 @@ test("levelToRating maps to 3/6/9", () => {
   expect(levelToRating("great")).toBe(9);
   expect(levelToRating(null)).toBeNull();
 });
+
+import { ratingLabel } from "./rating-level";
+
+describe("ratingLabel", () => {
+  const t = (k: string) => `T:${k}`;
+  test("maps to translated word", () => {
+    expect(ratingLabel(t as never, 9)).toBe("T:rating.great");
+    expect(ratingLabel(t as never, 6.5)).toBe("T:rating.ok");
+    expect(ratingLabel(t as never, 2)).toBe("T:rating.bad");
+  });
+  test("null for empty", () => {
+    expect(ratingLabel(t as never, null)).toBeNull();
+  });
+});
