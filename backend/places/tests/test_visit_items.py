@@ -90,3 +90,11 @@ def test_rating_out_of_range(auth_client, user):
     bad = {**PAYLOAD, "rating": 11}
     response = auth_client.post(f"/api/visits/{v.public_id}/items/", bad, format="json")
     assert response.status_code == 400
+
+
+def test_create_item_without_would_order_again_is_null(auth_client, user):
+    v = baker.make("places.Visit", place__user=user)
+    payload = {k: x for k, x in PAYLOAD.items() if k != "would_order_again"}
+    r = auth_client.post(f"/api/visits/{v.public_id}/items/", payload, format="json")
+    assert r.status_code == 201
+    assert r.data["would_order_again"] is None
