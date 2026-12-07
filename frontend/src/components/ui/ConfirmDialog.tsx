@@ -66,7 +66,8 @@ export function ConfirmDialog({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {children}
-        <DialogFooter className="gap-2">
+        {/* < md: Cancel on top, destructive below (outline, not filled). */}
+        <DialogFooter className="gap-2 sm:flex-col md:flex-row md:space-x-0">
           <Button
             ref={cancelRef}
             type="button"
@@ -79,6 +80,11 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant={destructive ? "destructive" : "default"}
+            className={
+              destructive
+                ? "max-md:border max-md:border-destructive max-md:bg-transparent max-md:text-destructive max-md:hover:bg-destructive/10"
+                : undefined
+            }
             disabled={pending || confirmDisabled}
             onClick={() => void onConfirm()}
           >

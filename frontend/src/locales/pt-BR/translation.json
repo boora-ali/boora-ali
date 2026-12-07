@@ -207,9 +207,6 @@
   "placeDetail": {
     "edit": "Editar",
     "delete": "Excluir",
-    "deleteConfirmTitle": "Excluir lugar",
-    "deleteConfirmMessage": "Tem certeza que deseja excluir este lugar?",
-    "deleteConfirmRestore": "Você pode restaurá-lo pela lixeira.",
     "instagram": "Instagram",
     "maps": "Abrir no mapa",
     "actions": "Mais ações",
@@ -227,7 +224,6 @@
       "add": "Adicionar visita",
       "empty": "Nenhuma visita ainda."
     },
-    "deletedToast": "Lugar movido para a lixeira",
     "about": "Sobre",
     "actionsFor": "Mais ações para {{name}}",
     "openPhoto": "Ver foto ampliada"
@@ -421,8 +417,6 @@
     "wouldReturn": "Voltaria",
     "edit": "Editar",
     "delete": "Excluir",
-    "deleteConfirmTitle": "Excluir visita",
-    "deleteConfirmMessage": "Tem certeza que deseja excluir esta visita? Esta ação não pode ser desfeita.",
     "overall": "Geral",
     "environment": "Ambiente",
     "service": "Atendimento",
@@ -486,6 +480,12 @@
     "great": "Ótimo",
     "clear": "Limpar nota"
   },
+  "undo": {
+    "action": "Desfazer",
+    "visitDeleted": "Visita excluída",
+    "itemDeleted": "Item excluído",
+    "placeDeleted": "Lugar movido para a lixeira"
+  },
   "common": {
     "loading": "Carregando...",
     "error": "Algo deu errado. Tente de novo.",
@@ -525,7 +525,7 @@
     "deletedAt": "Excluído em {{date}}",
     "permanentDelete": "Excluir permanentemente",
     "permanentDeleting": "Excluindo...",
-    "permanentDeleteTitle": "Excluir para sempre?",
+    "permanentDeleteTitle": "Excluir {{name}} para sempre?",
     "permanentDeleteMessage": "O lugar e as visitas dele serão apagados. Isso não pode ser desfeito.",
     "empty": {
       "title": "A lixeira está vazia",
@@ -576,7 +576,6 @@
     "loadError": "Não conseguimos carregar suas coleções.",
     "deleteError": "Não conseguimos excluir a coleção. Tente de novo.",
     "createdToast": "Coleção criada",
-    "deletedToast": "Coleção excluída",
     "emptyDescription": "Uma coleção junta lugares do seu diário, como \"Cafés para trabalhar\".",
     "placesCount_one": "{{count}} lugar",
     "placesCount_other": "{{count}} lugares",

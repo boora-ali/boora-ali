@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import type { Place } from "../../types/place";
 import { ImageWithSpinner } from "../ui/ImageWithSpinner";
 import { placeMetaLine } from "../../utils/place-meta";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { undoableDelete } from "../../utils/undoable-delete";
+import { notifyPlacesChanged } from "../../utils/places-state";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -32,7 +33,6 @@ export function PlaceCard({ place, onDeleted }: PlaceCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [sharing, setSharing] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const meta = placeMetaLine(place);
   const href = `/places/${place.public_id}`;
@@ -61,10 +61,20 @@ export function PlaceCard({ place, onDeleted }: PlaceCardProps) {
     if (deleting) return;
     setDeleting(true);
     try {
-      await placesService.remove(place.public_id);
-      setDeleteConfirmOpen(false);
-      toast.success(t("placeDetail.deletedToast"));
-      onDeleted?.();
+      await undoableDelete({
+        remove: () => placesService.remove(place.public_id),
+        restore: () => placesService.restore(place.public_id),
+        message: t("undo.placeDeleted"),
+        undoLabel: t("undo.action"),
+        onRemoved: () => {
+          notifyPlacesChanged();
+          onDeleted?.();
+        },
+        onRestored: () => {
+          notifyPlacesChanged();
+          onDeleted?.();
+        },
+      });
     } catch {
       toast.error(t("common.error"));
     } finally {
@@ -114,22 +124,11 @@ export function PlaceCard({ place, onDeleted }: PlaceCardProps) {
           {t("share.button")}
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem onClick={() => setDeleteConfirmOpen(true)} className="text-danger focus:text-danger">
+        <ContextMenuItem onClick={() => void handleDelete()} className="text-danger focus:text-danger">
           <Trash2 className="mr-2 h-4 w-4" />
           {t("common.delete")}
         </ContextMenuItem>
       </ContextMenuContent>
-
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title={t("placeDetail.deleteConfirmTitle")}
-        description={t("placeDetail.deleteConfirmMessage")}
-        confirmLabel={t("common.delete")}
-        destructive
-        pending={deleting}
-        onConfirm={handleDelete}
-      />
     </ContextMenu>
   );
 }

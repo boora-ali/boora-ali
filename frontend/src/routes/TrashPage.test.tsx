@@ -97,5 +97,6 @@ test("permanent delete asks first with Cancel focused", async () => {
 
   const dialog = await screen.findByRole("dialog");
   await waitFor(() => expect(within(dialog).getByRole("button", { name: /cancel/i })).toHaveFocus());
+  expect(within(dialog).getByText(/museu/i)).toBeInTheDocument();
   expect(placesService.permanentDelete).not.toHaveBeenCalled();
 });

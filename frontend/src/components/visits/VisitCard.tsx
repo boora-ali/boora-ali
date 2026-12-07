@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Check, ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { OverflowMenu } from "../ui/OverflowMenu";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { toast } from "sonner";
+import { undoableDelete } from "../../utils/undoable-delete";
 import { fmtDate, fmtPrice } from "../../utils/formatters";
 import { ratingLabel } from "../../utils/rating-level";
 import { ImageWithSpinner } from "../ui/ImageWithSpinner";
@@ -17,10 +18,11 @@ import { SectionLoading } from "../ui/SectionLoading";
 type Props = {
   visit: Visit;
   onEdit?: () => void;
-  onDelete?: () => Promise<void>;
+  /** Called after the visit is deleted and after an undo, so the parent can refresh. */
+  onDeleted?: () => void | Promise<void>;
 };
 
-export function VisitCard({ visit, onEdit, onDelete }: Props) {
+export function VisitCard({ visit, onEdit, onDeleted }: Props) {
   const { t } = useTranslation();
   const ratingRows = [
     ["overall", visit.overall_rating],
@@ -28,9 +30,7 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
     ["service", visit.service_rating],
   ] as const;
   const [open, setOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [details, setDetails] = useState<Visit | null>(
     visit.items !== undefined ? visit : null
@@ -72,14 +72,19 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
   const visibleItems = details?.items ?? visit.items ?? [];
 
   async function handleDelete() {
-    if (!onDelete || deleting) return;
+    if (!onDeleted || deleting) return;
     setDeleting(true);
-    setDeleteError("");
     try {
-      await onDelete();
-      setDeleteConfirmOpen(false);
+      await undoableDelete({
+        remove: () => visitsService.remove(visit.public_id),
+        restore: () => visitsService.restore(visit.public_id),
+        message: t("undo.visitDeleted"),
+        undoLabel: t("undo.action"),
+        onRemoved: () => void onDeleted(),
+        onRestored: () => void onDeleted(),
+      });
     } catch {
-      setDeleteError(t("visitCard.deleteError"));
+      toast.error(t("visitCard.deleteError"));
     } finally {
       setDeleting(false);
     }
@@ -97,13 +102,13 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
             </span>
           )}
         </div>
-        {(onEdit || onDelete) && (
+        {(onEdit || onDeleted) && (
           <OverflowMenu
             label={t("visitCard.actionsFor", { date: fmtDate(visit.visited_at) })}
             items={[
               ...(onEdit ? [{ label: t("visitCard.edit"), icon: Pencil, onSelect: onEdit }] : []),
-              ...(onDelete
-                ? [{ label: t("visitCard.delete"), icon: Trash2, destructive: true, onSelect: () => setDeleteConfirmOpen(true) }]
+              ...(onDeleted
+                ? [{ label: t("visitCard.delete"), icon: Trash2, destructive: true, onSelect: () => void handleDelete() }]
                 : []),
             ]}
           />
@@ -196,19 +201,6 @@ export function VisitCard({ visit, onEdit, onDelete }: Props) {
           )}
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title={t("visitCard.deleteConfirmTitle")}
-        description={t("visitCard.deleteConfirmMessage")}
-        confirmLabel={t("visitCard.delete")}
-        destructive
-        pending={deleting}
-        onConfirm={handleDelete}
-      >
-        {deleteError && <p role="alert" className="text-sm text-text">{deleteError}</p>}
-      </ConfirmDialog>
     </Card>
   );
 }

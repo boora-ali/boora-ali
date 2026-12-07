@@ -1,10 +1,14 @@
 import type React from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, vi } from "vitest";
 import { VisitCard } from "./VisitCard";
+import { toast } from "sonner";
 import { visitsService } from "../../services/visits.service";
 
 vi.mock("../../services/visits.service");
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}));
 
 // Inline the overflow menu so its items are directly clickable (Radix portals need pointer events).
 vi.mock("@/components/ui/dropdown-menu", () => ({
@@ -115,43 +119,20 @@ test("calls onEdit when edit button is clicked", () => {
   expect(onEdit).toHaveBeenCalledTimes(1);
 });
 
-test("delete button opens confirmation dialog", () => {
-  render(<VisitCard visit={baseVisit} onDelete={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
-});
-
-test("keeps the confirmation open while deleting", async () => {
-  let resolveDelete!: () => void;
-  const onDelete = vi.fn(() => new Promise<void>((resolve) => { resolveDelete = resolve; }));
-  render(<VisitCard visit={baseVisit} onDelete={onDelete} />);
+test("delete removes the visit immediately, refreshes and offers undo", async () => {
+  (visitsService.remove as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+  const onDeleted = vi.fn();
+  render(<VisitCard visit={baseVisit} onDeleted={onDeleted} />);
 
   fireEvent.click(screen.getByRole("button", { name: /delete/i }));
 
-  const dialog = await screen.findByRole("dialog");
-  const deleteButton = within(dialog).getByRole("button", { name: /delete/i });
-  fireEvent.click(deleteButton);
-
-  expect(onDelete).toHaveBeenCalledTimes(1);
-  expect(deleteButton).toBeDisabled();
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-  resolveDelete();
-
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-});
-
-test("cancelling delete does not call onDelete", async () => {
-  const onDelete = vi.fn();
-  render(<VisitCard visit={baseVisit} onDelete={onDelete} />);
-
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-
-  const dialog = await screen.findByRole("dialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: /cancel/i }));
-
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  expect(onDelete).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  await waitFor(() => expect(visitsService.remove).toHaveBeenCalledWith("visit-1"));
+  await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+  expect(toast).toHaveBeenCalledWith(
+    expect.stringMatching(/visit deleted/i),
+    expect.objectContaining({ duration: 8000 }),
+  );
 });
 
 test("shows pre-loaded items when visit already has items", async () => {

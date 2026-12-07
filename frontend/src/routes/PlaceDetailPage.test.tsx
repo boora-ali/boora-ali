@@ -4,9 +4,13 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, vi } from "vitest";
 import { placesService } from "../services/places.service";
 import PlaceDetailPage from "./PlaceDetailPage";
+import { toast } from "sonner";
 
 vi.mock("../services/places.service");
 vi.mock("../services/visits.service");
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}));
 
 vi.mock("../components/visits/VisitCard", () => ({
   VisitCard: ({
@@ -185,23 +189,7 @@ test("renders visits when place has visits", async () => {
   );
 });
 
-test("delete button opens confirmation dialog", async () => {
-  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-    ...basePlace,
-    coords_status: "resolved",
-  });
-
-  renderDetail();
-
-  await screen.findByText("Café X");
-
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-
-  expect(await screen.findByRole("dialog")).toBeInTheDocument();
-  expect(screen.getByText(/delete place/i)).toBeInTheDocument();
-});
-
-test("confirming delete calls remove and navigates to /places", async () => {
+test("delete removes immediately without a dialog, navigates and offers undo", async () => {
   (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
     ...basePlace,
     coords_status: "resolved",
@@ -209,62 +197,17 @@ test("confirming delete calls remove and navigates to /places", async () => {
   (placesService.remove as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
 
   renderDetail();
-
   await screen.findByText("Café X");
 
   fireEvent.click(screen.getByRole("button", { name: /delete/i }));
 
-  const dialog = await screen.findByRole("dialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: /delete/i }));
-
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await waitFor(() => expect(placesService.remove).toHaveBeenCalledWith("place-1"));
   await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith("/places"));
-});
-
-test("keeps the place deletion confirmation open while the request is pending", async () => {
-  let resolveDelete!: () => void;
-  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-    ...basePlace,
-    coords_status: "resolved",
-  });
-  (placesService.remove as ReturnType<typeof vi.fn>).mockReturnValueOnce(
-    new Promise<void>((resolve) => { resolveDelete = resolve; }),
+  expect(toast).toHaveBeenCalledWith(
+    expect.stringMatching(/moved to trash/i),
+    expect.objectContaining({ duration: 8000 }),
   );
-
-  renderDetail();
-  await screen.findByText("Café X");
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-
-  const dialog = await screen.findByRole("dialog");
-  const deleteButton = within(dialog).getByRole("button", { name: /delete/i });
-  fireEvent.click(deleteButton);
-
-  expect(deleteButton).toBeDisabled();
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-  resolveDelete();
-  await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith("/places"));
-});
-
-test("cancelling delete does not call remove", async () => {
-  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-    ...basePlace,
-    coords_status: "resolved",
-  });
-
-  renderDetail();
-
-  await screen.findByText("Café X");
-
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-
-  const dialog = await screen.findByRole("dialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: /cancel/i }));
-
-  await waitFor(() =>
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-  );
-  expect(placesService.remove).not.toHaveBeenCalled();
 });
 
 test("renders cover photo via AuthImage", async () => {
@@ -381,20 +324,6 @@ test("title area has exactly two controls: Add visit + the more-actions menu", a
   const about = screen.getByRole("region", { name: "About" });
   expect(within(about).getByRole("button", { name: "Open on map" })).toBeInTheDocument();
   expect(within(about).getByRole("link", { name: /instagram/i })).toBeInTheDocument();
-});
-
-test("delete confirmation focuses Cancel first (safe default)", async () => {
-  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-    ...basePlace,
-    coords_status: "resolved",
-  });
-
-  renderDetail();
-  await screen.findByText("Café X");
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-
-  const dialog = await screen.findByRole("dialog");
-  await waitFor(() => expect(within(dialog).getByRole("button", { name: /cancel/i })).toHaveFocus());
 });
 
 test("shows average consumable rating as a word", async () => {
