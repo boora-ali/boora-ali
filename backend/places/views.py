@@ -316,6 +316,7 @@ class VisitItemViewSet(WriteViewSetBase):
             public_id=public_id,
             visit__place__user=request.user,
             visit__place__deleted_at__isnull=True,
+            visit__deleted_at__isnull=True,
         )
         PlaceLifecycleService.restore_item(item)
         return Response(status=status.HTTP_204_NO_CONTENT)

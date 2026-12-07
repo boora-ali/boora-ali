@@ -117,3 +117,14 @@ def test_quick_entry_place_requires_exactly_one_of(auth_client):
 def test_quick_entry_unauthenticated_401(api_client):
     resp = api_client.post(URL, {"place": {"name": "X"}}, format="json")
     assert resp.status_code == 401
+
+
+def test_quick_entry_rejects_more_than_50_items(auth_client, user):
+    resp = auth_client.post(
+        URL,
+        {"place": {"name": "Muitos"}, "items": [{"name": f"i{n}"} for n in range(51)]},
+        format="json",
+    )
+    assert resp.status_code == 400
+    assert "items" in resp.data["field_errors"]
+    assert Place.objects.count() == 0

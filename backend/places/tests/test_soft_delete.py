@@ -246,6 +246,20 @@ class TestRestoreVisitAndItem:
         item.refresh_from_db()
         assert item.deleted_at is not None
 
+    def test_restore_item_of_deleted_visit_404(self, api_client, user):
+        place = baker.make("places.Place", user=user)
+        visit = baker.make("places.Visit", place=place)
+        item = baker.make("places.VisitItem", visit=visit)
+        api_client.force_authenticate(user)
+        api_client.delete(f"/api/visit-items/{item.public_id}/")
+        api_client.delete(f"/api/visits/{visit.public_id}/")
+
+        response = api_client.post(f"/api/visit-items/{item.public_id}/restore/")
+
+        assert response.status_code == 404
+        item.refresh_from_db()
+        assert item.deleted_at is not None
+
     def test_restore_visit_twice_is_idempotent(self, api_client, user):
         place = baker.make("places.Place", user=user)
         visit = baker.make("places.Visit", place=place)

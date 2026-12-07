@@ -533,7 +533,9 @@ class QuickEntryVisitItemSerializer(serializers.ModelSerializer):
 
 class QuickEntrySerializer(serializers.ModelSerializer):
     place = QuickEntryPlaceSerializer()
-    items = QuickEntryVisitItemSerializer(many=True, required=False, default=list)
+    items = QuickEntryVisitItemSerializer(
+        many=True, required=False, default=list, max_length=50
+    )
     visited_at = serializers.DateTimeField(required=False)
     general_notes = serializers.CharField(
         required=False, allow_blank=True, max_length=5000

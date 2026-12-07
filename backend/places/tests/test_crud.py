@@ -64,6 +64,24 @@ class TestPlaceCRUD:
         assert r.status_code == 200
         assert r.data["name"] == "Novo"
 
+    def test_update_clears_price_with_null(self, auth_client, user):
+        item = baker.make("places.VisitItem", visit__place__user=user, price="5.00")
+        r = auth_client.patch(
+            f"/api/visit-items/{item.public_id}/", {"price": None}, format="json"
+        )
+        assert r.status_code == 200
+        item.refresh_from_db()
+        assert item.price is None
+
+    def test_update_clears_price_with_blank_multipart(self, auth_client, user):
+        item = baker.make("places.VisitItem", visit__place__user=user, price="5.00")
+        r = auth_client.patch(
+            f"/api/visit-items/{item.public_id}/", {"price": ""}, format="multipart"
+        )
+        assert r.status_code == 200
+        item.refresh_from_db()
+        assert item.price is None
+
     def test_delete(self, auth_client, user):
         place = baker.make("places.Place", user=user)
         pid = place.public_id
