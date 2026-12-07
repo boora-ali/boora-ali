@@ -226,10 +226,37 @@ test("undo restores the place and navigates back to it", async () => {
   const options = (toast as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1] as {
     action: { onClick: () => void };
   };
+  window.history.pushState({}, "", "/places");
   options.action.onClick();
 
   await waitFor(() => expect(placesService.restore).toHaveBeenCalledWith("place-1"));
   await waitFor(() => expect(navigateSpy).toHaveBeenLastCalledWith("/places/place-1"));
+  window.history.pushState({}, "", "/");
+});
+
+test("undo does not yank the user away when they already left the list", async () => {
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+    ...basePlace,
+    coords_status: "resolved",
+  });
+  (placesService.remove as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+  (placesService.restore as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+
+  renderDetail();
+  await screen.findByText("Café X");
+  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+  await waitFor(() => expect(toast).toHaveBeenCalled());
+
+  const options = (toast as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1] as {
+    action: { onClick: () => void };
+  };
+  window.history.pushState({}, "", "/account");
+  options.action.onClick();
+
+  await waitFor(() => expect(placesService.restore).toHaveBeenCalledWith("place-1"));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(navigateSpy).not.toHaveBeenCalledWith("/places/place-1");
+  window.history.pushState({}, "", "/");
 });
 
 test("renders cover photo via AuthImage", async () => {

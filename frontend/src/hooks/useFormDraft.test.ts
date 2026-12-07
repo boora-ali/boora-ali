@@ -127,6 +127,46 @@ describe("useFormDraft", () => {
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
+  it("the first edit while a draft is pending starts fresh: banner hides and autosave resumes", () => {
+    const savedAt = new Date(Date.now() - 60_000).toISOString();
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, savedAt, values: { name: "Velho" } }));
+    const { result } = setup();
+    expect(result.current.draft.pending).toEqual({ savedAt });
+
+    act(() => result.current.form.setValue("name", "Novo", { shouldDirty: true }));
+    expect(result.current.draft.pending).toBeNull();
+    // never restored silently
+    expect(result.current.form.getValues("name")).toBe("Novo");
+
+    act(() => void vi.advanceTimersByTime(600));
+    expect(JSON.parse(localStorage.getItem(KEY)!).values.name).toBe("Novo");
+  });
+
+  it("never stores signed media URLs (keeps an explicit removal)", () => {
+    type Media = { name: string; cover_photo?: string; items: { photo?: string }[] };
+    const { result } = renderHook(() => {
+      const form = useForm<Media>({ defaultValues: { name: "", items: [] } });
+      const draft = useFormDraft<Media>("place", form);
+      return { form, draft };
+    });
+    act(() => {
+      result.current.form.setValue("name", "a", { shouldDirty: true });
+      result.current.form.setValue("cover_photo", "https://x/media/a.jpg?sig=abc&exp=1", { shouldDirty: true });
+      result.current.form.setValue(
+        "items",
+        [{ photo: "https://x/media/b.jpg?sig=def" }, { photo: "" }],
+        { shouldDirty: true },
+      );
+    });
+    act(() => void vi.advanceTimersByTime(600));
+    const raw = localStorage.getItem(KEY)!;
+    expect(raw).not.toContain("sig=");
+    const saved = JSON.parse(raw);
+    expect(saved.values.cover_photo).toBeUndefined();
+    expect(saved.values.items[0].photo).toBeUndefined();
+    expect(saved.values.items[1].photo).toBe("");
+  });
+
   it("clearAllDrafts removes only draft:* keys", () => {
     localStorage.setItem("draft:a", "1");
     localStorage.setItem("draft:b", "2");

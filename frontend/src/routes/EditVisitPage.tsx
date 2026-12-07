@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
 import { useNavigate, useParams, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { visitsService } from "../services/visits.service";
@@ -11,6 +12,13 @@ import { PageState } from "../components/ui/PageState";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
 import { undoableDelete } from "../utils/undoable-delete";
 type LocationState = { visit?: Visit; placePublicId?: string };
+
+const isNotFound = (error: unknown) => axios.isAxiosError(error) && error.response?.status === 404;
+
+/** An item deleted meanwhile (e.g. in another tab) is already gone: a 404 is not a failure. */
+const ignoreNotFound = (error: unknown) => {
+  if (!isNotFound(error)) throw error;
+};
 
 export default function EditVisitPage() {
   const { id } = useParams();
@@ -75,19 +83,23 @@ export default function EditVisitPage() {
             onDirtyChange={setIsDirty}
             onRemoveSavedItem={async (item, restoreRow) => {
               const itemId = item.public_id!;
-              await undoableDelete({
-                remove: () => visitItemsService.remove(itemId),
-                restore: () => visitItemsService.restore(itemId),
-                message: t("undo.itemDeleted"),
-                undoLabel: t("undo.action"),
-                onRestored: restoreRow,
-              });
+              try {
+                await undoableDelete({
+                  remove: () => visitItemsService.remove(itemId),
+                  restore: () => visitItemsService.restore(itemId),
+                  message: t("undo.itemDeleted"),
+                  undoLabel: t("undo.action"),
+                  onRestored: restoreRow,
+                });
+              } catch (error) {
+                ignoreNotFound(error);
+              }
             }}
             onSubmit={async (visitData, items) => {
               await Promise.all([
                 visitsService.update(id!, visitData),
                 ...items.map(({ public_id, ...item }) => public_id
-                  ? visitItemsService.update(public_id, item)
+                  ? visitItemsService.update(public_id, item).catch(ignoreNotFound)
                   : visitItemsService.create(id!, item)),
               ]);
               nav(state.placePublicId ? `/places/${state.placePublicId}` : "/places", { replace: true });

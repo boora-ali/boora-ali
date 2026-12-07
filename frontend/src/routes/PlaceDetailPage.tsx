@@ -234,7 +234,9 @@ export default function PlaceDetailPage() {
         },
         onRestored: () => {
           notifyPlacesChanged();
-          nav(`/places/${publicId}`);
+          // Undo can come seconds later: only return to the place if the user is
+          // still on the list we sent them to (BrowserRouter keeps window.location in sync).
+          if (window.location.pathname.replace(/\/+$/, "") === "/places") nav(`/places/${publicId}`);
         },
       });
     } catch {

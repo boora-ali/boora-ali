@@ -12,8 +12,14 @@ const isBinary = (value: unknown) =>
   (typeof File !== "undefined" && value instanceof File) ||
   (typeof Blob !== "undefined" && value instanceof Blob);
 
+// Saved media come back as short-lived HMAC-signed URLs: never persist them.
+// "" (explicit removal) is kept.
+const MEDIA_FIELDS = new Set(["photo", "cover_photo", "profile_photo"]);
+const isSignedMedia = (key: string, value: unknown) =>
+  MEDIA_FIELDS.has(key) && typeof value === "string" && value !== "";
+
 const serialize = (values: unknown) =>
-  JSON.stringify(values, (_k, v) => (isBinary(v) ? undefined : v)) ?? "null";
+  JSON.stringify(values, (k, v) => (isBinary(v) || isSignedMedia(k, v) ? undefined : v)) ?? "null";
 
 function readDraft(storageKey: string): StoredDraft | null {
   try {
@@ -80,6 +86,10 @@ export function useFormDraft<T extends FieldValues>(
   valuesRef.current = values;
   const debounced = useDebounce(values, DEBOUNCE_MS);
   const isDirty = form.formState.isDirty;
+  // Typing while the "continue draft?" banner is up means "start fresh": hide the offer
+  // (the stored draft is never applied) and let autosave overwrite it.
+  // Adjusting state during render instead of a synchronous setState in an effect.
+  if (stored && isDirty) setStored(null);
   // Snapshot of the values at the moment of clear(): a debounced save carrying the same
   // values must not resurrect the draft; any later change resumes autosave.
   const clearedSnapshotRef = useRef<string | null>(null);
