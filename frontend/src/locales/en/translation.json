@@ -479,6 +479,12 @@
       "messageTooLong": "The message is too long."
     }
   },
+  "rating": {
+    "bad": "Bad",
+    "ok": "Ok",
+    "great": "Great",
+    "clear": "Clear rating"
+  },
   "common": {
     "loading": "Loading...",
     "error": "Something went wrong. Please try again.",
