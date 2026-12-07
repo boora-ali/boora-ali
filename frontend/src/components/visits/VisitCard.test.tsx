@@ -93,7 +93,7 @@ test("shows formatted date", () => {
 test("shows overall rating via fmtRating", () => {
   render(<VisitCard visit={baseVisit} />);
   // fmtRating(8) = "8.0"; span includes label "Overall: 8.0"
-  expect(screen.getByText(/overall.*8\.0/i)).toBeInTheDocument();
+  expect(screen.getByText(/overall.*8[.,]0/i)).toBeInTheDocument();
 });
 
 test("shows general_notes when provided", () => {

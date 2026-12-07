@@ -277,7 +277,7 @@
         },
         "geoapify": {
           "label": "Geoapify",
-          "detail": "localização aproximada (arredondada para ~100 m) enviada para encontrar lugares próximos na descoberta e não armazenada."
+          "detail": "localização aproximada (arredondada para ~100 m) enviada para encontrar lugares próximos na descoberta e não armazenada."
         }
       },
       "retention": {
@@ -648,7 +648,7 @@
     },
     "location": {
       "explainerTitle": "Descubra lugares perto de você",
-      "explainerBody": "Usamos sua localização aproximada (arredondada para ~100 m) só para achar lugares próximos. Suas coordenadas nunca são salvas ou registradas.",
+      "explainerBody": "Usamos sua localização aproximada (arredondada para ~100 m) só para achar lugares próximos. Suas coordenadas nunca são salvas ou registradas.",
       "allowButton": "Usar minha localização aproximada",
       "manualButton": "Digitar um bairro",
       "deniedTitle": "Permissão de localização não concedida",

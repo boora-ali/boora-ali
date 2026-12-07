@@ -126,8 +126,7 @@ export default function LandingPage() {
           </section>
 
           <section id="privacidade" aria-labelledby="privacidade-title" className="grid items-center gap-8 md:grid-cols-2">
-            <LandingImage src="/landing-assets/privacy-share.png" alt="Cartões de privacidade e compartilhamento de um lugar" />
-            <div className="space-y-4 md:order-first md:col-start-2">
+            <div className="space-y-4">
               <h2 id="privacidade-title" className="text-2xl font-semibold text-text sm:text-3xl">Seu diário é seu</h2>
               <p className="text-lg leading-relaxed text-muted">
                 Privado por padrão. Você decide o que compartilhar, um lugar de cada vez, por link.
@@ -139,6 +138,9 @@ export default function LandingPage() {
                   "Exporte ou exclua seus dados quando quiser",
                 ]}
               />
+            </div>
+            <div className="md:order-first">
+              <LandingImage src="/landing-assets/privacy-share.png" alt="Cartões de privacidade e compartilhamento de um lugar" />
             </div>
           </section>
 

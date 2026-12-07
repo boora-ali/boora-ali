@@ -277,7 +277,7 @@
         },
         "geoapify": {
           "label": "Geoapify",
-          "detail": "approximate location (rounded to ~100 m) is sent to find nearby food places during discovery and is not stored."
+          "detail": "approximate location (rounded to ~100 m) is sent to find nearby food places during discovery and is not stored."
         }
       },
       "retention": {
@@ -648,7 +648,7 @@
     },
     "location": {
       "explainerTitle": "Find spots around you",
-      "explainerBody": "We use your approximate location (rounded to ~100 m) only to find nearby places. Your coordinates are never stored or logged.",
+      "explainerBody": "We use your approximate location (rounded to ~100 m) only to find nearby places. Your coordinates are never stored or logged.",
       "allowButton": "Use my approximate location",
       "manualButton": "Type a neighborhood instead",
       "deniedTitle": "Location permission not granted",

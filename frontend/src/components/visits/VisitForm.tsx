@@ -380,7 +380,7 @@ export function VisitForm({ initial = {}, initialItems = [], onSubmit, onDirtyCh
           </p>
         )}
 
-        <div className="sticky bottom-20 z-10 -mx-1 bg-background/95 px-1 py-2 md:static md:bg-transparent md:p-0">
+        <div className="sticky bottom-20 z-10 -mx-1 bg-background/95 px-1 py-2 md:static md:mx-0 md:bg-transparent md:p-0">
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting && <LoadingSpinner className="h-4 w-4" />}
             {t("visitForm.save")}
