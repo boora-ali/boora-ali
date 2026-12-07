@@ -701,6 +701,11 @@
     "selected": "Selecionadas",
     "remove": "Remover {{label}}"
   },
+  "draft": {
+    "found": "Você tem um rascunho de {{date}}.",
+    "continue": "Continuar",
+    "discard": "Descartar"
+  },
   "unsavedChanges": {
     "title": "Sair sem salvar?",
     "description": "As mudanças que você fez neste formulário serão perdidas.",

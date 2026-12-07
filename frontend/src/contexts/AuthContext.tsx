@@ -4,6 +4,7 @@ import { ACCESS_KEY } from "../utils/constants";
 import { AUTH_STATE_CHANGED_EVENT } from "../utils/client-state";
 import type { User } from "../types/user";
 import { AuthCtx } from "./auth";
+import { clearAllDrafts } from "../hooks/useFormDraft";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -46,7 +47,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await authService.logout();
+    try {
+      await authService.logout();
+    } finally {
+      clearAllDrafts();
+    }
     setUser(null);
   }, []);
 

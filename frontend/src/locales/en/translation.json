@@ -701,6 +701,11 @@
     "selected": "Selected",
     "remove": "Remove {{label}}"
   },
+  "draft": {
+    "found": "You have a draft from {{date}}.",
+    "continue": "Continue",
+    "discard": "Discard"
+  },
   "unsavedChanges": {
     "title": "Leave without saving?",
     "description": "The changes you made in this form will be lost.",
