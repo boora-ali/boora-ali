@@ -12,6 +12,9 @@ const isBinary = (value: unknown) =>
   (typeof File !== "undefined" && value instanceof File) ||
   (typeof Blob !== "undefined" && value instanceof Blob);
 
+const serialize = (values: unknown) =>
+  JSON.stringify(values, (_k, v) => (isBinary(v) ? undefined : v)) ?? "null";
+
 function readDraft(storageKey: string): StoredDraft | null {
   try {
     const raw = localStorage.getItem(storageKey);
@@ -58,25 +61,41 @@ export function useFormDraft<T extends FieldValues>(
 ) {
   const enabled = opts.enabled ?? true;
   const storageKey = PREFIX + key;
+  const readTarget = enabled ? storageKey : null;
   const [stored, setStored] = useState<StoredDraft | null>(() =>
-    enabled ? readDraft(storageKey) : null,
+    readTarget ? readDraft(readTarget) : null,
   );
+  // Re-read when `enabled` flips on later (edit forms waiting for data) or the key changes.
+  // Adjusting state during render (React-sanctioned) instead of a synchronous setState in an effect.
+  const [readFor, setReadFor] = useState(readTarget);
+  if (readFor !== readTarget) {
+    setReadFor(readTarget);
+    setStored(readTarget ? readDraft(readTarget) : null);
+  }
   const storedRef = useRef(stored);
   storedRef.current = stored;
 
   const values = useWatch({ control: form.control });
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
   const debounced = useDebounce(values, DEBOUNCE_MS);
   const isDirty = form.formState.isDirty;
+  // Snapshot of the values at the moment of clear(): a debounced save carrying the same
+  // values must not resurrect the draft; any later change resumes autosave.
+  const clearedSnapshotRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!enabled || !isDirty || storedRef.current) return;
+    const serialized = serialize(debounced);
+    if (clearedSnapshotRef.current !== null) {
+      if (serialized === clearedSnapshotRef.current) return;
+      clearedSnapshotRef.current = null;
+    }
     try {
       const draft: StoredDraft = {
         v: 1,
         savedAt: new Date().toISOString(),
-        values: JSON.parse(
-          JSON.stringify(debounced, (_k, v) => (isBinary(v) ? undefined : v)),
-        ),
+        values: JSON.parse(serialized),
       };
       localStorage.setItem(storageKey, JSON.stringify(draft));
     } catch {
@@ -105,10 +124,16 @@ export function useFormDraft<T extends FieldValues>(
     setStored(null);
   }, [remove]);
 
+  const clear = useCallback(() => {
+    clearedSnapshotRef.current = serialize(valuesRef.current);
+    remove();
+    setStored(null);
+  }, [remove]);
+
   return {
     pending: stored ? { savedAt: stored.savedAt } : null,
     restore,
     discard,
-    clear: discard,
+    clear,
   };
 }

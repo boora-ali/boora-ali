@@ -91,6 +91,35 @@ describe("useFormDraft", () => {
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
+  it("clear() wins over a pending debounced save until the form changes again", () => {
+    const { result } = setup();
+    act(() => result.current.form.setValue("name", "a", { shouldDirty: true }));
+    act(() => void vi.advanceTimersByTime(200));
+    act(() => result.current.draft.clear());
+    act(() => void vi.advanceTimersByTime(600));
+    expect(localStorage.getItem(KEY)).toBeNull();
+
+    act(() => result.current.form.setValue("name", "ab", { shouldDirty: true }));
+    act(() => void vi.advanceTimersByTime(600));
+    expect(JSON.parse(localStorage.getItem(KEY)!).values.name).toBe("ab");
+  });
+
+  it("offers an existing draft when enabled turns true after mount", () => {
+    const savedAt = new Date().toISOString();
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, savedAt, values: { name: "Velho" } }));
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => {
+        const form = useForm<Values>({ defaultValues: { name: "" } });
+        const draft = useFormDraft<Values>("place", form, { enabled });
+        return { form, draft };
+      },
+      { initialProps: { enabled: false } },
+    );
+    expect(result.current.draft.pending).toBeNull();
+    rerender({ enabled: true });
+    expect(result.current.draft.pending).toEqual({ savedAt });
+  });
+
   it("does nothing when disabled", () => {
     const { result } = setup(false);
     act(() => result.current.form.setValue("name", "a", { shouldDirty: true }));
