@@ -243,7 +243,8 @@ export default function PlacesPage() {
         emptyTitle={debouncedSearch ? t("places.emptySearch.title") : t("places.empty.title")}
         emptyDescription={debouncedSearch ? t("places.emptySearch.description") : t("places.empty.description")}
         emptyAction={!debouncedSearch ? (
-          <Button asChild>
+          // Outline: "Anotar" in the header is the screen's one coral action.
+          <Button asChild variant="outline">
             <Link to="/places/new">{t("places.new")}</Link>
           </Button>
         ) : undefined}
