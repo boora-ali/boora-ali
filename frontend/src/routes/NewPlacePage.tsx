@@ -18,6 +18,7 @@ export default function NewPlacePage() {
       <BackButton fallbackTo="/places" />
       <PageHeader title={t("newPlace.title")} />
       <PlaceForm
+        draftKey="place:new"
         onDirtyChange={setIsDirty}
         onSubmit={async (d) => {
           const p = await placesService.create(d);

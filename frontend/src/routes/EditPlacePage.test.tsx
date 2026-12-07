@@ -21,9 +21,11 @@ vi.mock("../components/places/PlaceForm", () => ({
   PlaceForm: ({
     onSubmit,
     onResolveMapsUrl,
+    draftKey,
   }: {
     onSubmit: (data: Record<string, unknown>) => Promise<void>;
     onResolveMapsUrl?: (data: Record<string, unknown>) => Promise<void>;
+    draftKey?: string;
   }) => (
     <form
       onSubmit={(e) => {
@@ -32,6 +34,7 @@ vi.mock("../components/places/PlaceForm", () => ({
       }}
     >
       <button type="submit">Save</button>
+      <span data-testid="draft-key">{draftKey}</span>
       {onResolveMapsUrl && (
         <button
           type="button"
@@ -86,28 +89,9 @@ test("shows loading state while place is fetching", () => {
   expect(screen.queryByRole("heading", { name: /edit place/i })).not.toBeInTheDocument();
 });
 
-test("keeps the user on the edit page while coordinates are pending", async () => {
-  (placesService.get as ReturnType<typeof vi.fn>)
-    .mockResolvedValueOnce({
-      ...basePlace,
-      coords_status: "resolved",
-      latitude: "-3.1296743",
-      longitude: "-60.0224750",
-    })
-    .mockResolvedValueOnce({
-      ...basePlace,
-      coords_status: "pending",
-      latitude: null,
-      longitude: null,
-    })
-    .mockResolvedValueOnce({
-      ...basePlace,
-      coords_status: "resolved",
-      latitude: "-3.1296743",
-      longitude: "-60.0224750",
-    });
-
-  (placesService.update as ReturnType<typeof vi.fn>).mockResolvedValue({
+test("does not keep the user waiting: no 'stay on this screen', no auto-redirect", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue({
     ...basePlace,
     coords_status: "pending",
     latitude: null,
@@ -116,39 +100,17 @@ test("keeps the user on the edit page while coordinates are pending", async () =
 
   renderPage();
 
-  await screen.findByRole("heading", { name: /edit place|editar lugar/i });
-  fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form")!);
-
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/coordenadas|coordinates/i));
-  expect(notifyPlacesChanged).toHaveBeenCalled();
+  await screen.findByRole("heading", { name: /edit place/i });
+  expect(screen.queryByText(/stay on this screen|fique nesta tela/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/taken to the place automatically/i)).not.toBeInTheDocument();
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(placesService.get).toHaveBeenCalledTimes(1);
   expect(navigateSpy).not.toHaveBeenCalled();
-
-  await waitFor(() => expect(navigateSpy).not.toHaveBeenCalled(), {
-    timeout: 1500,
-  });
+  expect(screen.queryByRole("button", { name: "Resolve Maps" })).not.toBeInTheDocument();
 });
 
-test("resolving maps url from the shortcut keeps the user on the edit page", async () => {
-  (placesService.get as ReturnType<typeof vi.fn>)
-    .mockResolvedValueOnce({
-      ...basePlace,
-      coords_status: "resolved",
-      latitude: "-3.1296743",
-      longitude: "-60.0224750",
-    })
-    .mockResolvedValueOnce({
-      ...basePlace,
-      coords_status: "pending",
-      latitude: null,
-      longitude: null,
-    })
-    .mockResolvedValueOnce({
-      ...basePlace,
-      coords_status: "resolved",
-      latitude: "-3.1296743",
-      longitude: "-60.0224750",
-    });
-
+test("saving goes to the place even while the link is still being read", async () => {
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue({ ...basePlace, coords_status: "resolved" });
   (placesService.update as ReturnType<typeof vi.fn>).mockResolvedValue({
     ...basePlace,
     coords_status: "pending",
@@ -158,10 +120,15 @@ test("resolving maps url from the shortcut keeps the user on the edit page", asy
 
   renderPage();
 
-  await screen.findByRole("heading", { name: /edit place|editar lugar/i });
-  fireEvent.click(screen.getByRole("button", { name: "Resolve Maps" }));
+  await screen.findByRole("heading", { name: /edit place/i });
+  fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form")!);
 
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/coordenadas|coordinates/i));
+  await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith("/places/place-1"));
   expect(notifyPlacesChanged).toHaveBeenCalled();
-  expect(navigateSpy).not.toHaveBeenCalled();
+});
+
+test("uses a per-place draft key", async () => {
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue({ ...basePlace, coords_status: "resolved" });
+  renderPage();
+  expect(await screen.findByTestId("draft-key")).toHaveTextContent("place:edit:place-1");
 });

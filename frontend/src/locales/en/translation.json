@@ -298,14 +298,9 @@
     "name": "Name",
     "namePlaceholder": "E.g. Morning Café",
     "category": "Category",
-    "showAllCategories": "Show more ({{count}})",
-    "showLessCategories": "Show less",
     "categoryPlaceholder": "Choose categories",
-    "address": "Address",
-    "addressPlaceholder": "Street, number, neighborhood...",
     "instagram": "Instagram URL",
     "instagramPlaceholder": "https://instagram.com/place",
-    "maps": "Google Maps link",
     "location": "Location",
     "locationHint": "Click to place the pin. Drag the map to adjust the area.",
     "clearLocation": "Remove location",
@@ -317,11 +312,6 @@
     "zoomIn": "Zoom map in",
     "zoomOut": "Zoom map out",
     "geocoding": "Looking up address...",
-    "extractCoords": "Extract location from full Maps URL",
-    "saveAndResolveMapsUrl": "Save and process short Maps URL",
-    "saveAndResolveMapsUrlHint": "Short Maps URLs are saved and processed immediately.",
-    "coordsNotFound": "Coordinates not found in this URL. Use the full Google Maps URL.",
-    "status": "Status",
     "notes": "Notes",
     "notesPlaceholder": "Tips, hours, notes...",
     "coverPhoto": "Cover photo",
@@ -332,16 +322,18 @@
     "nameRequired": "Enter the place name",
     "saveError": "We could not save the place. Your data is still in the form.",
     "coverPreviewAlt": "Cover preview",
-    "sections": {
-      "basic": "About the place",
-      "basicDescription": "Name, category and status.",
-      "location": "Location",
-      "locationDescription": "Address, Google Maps link, and map pin.",
-      "notes": "Notes",
-      "notesDescription": "What is worth remembering before going back.",
-      "photo": "Photo",
-      "photoDescription": "Cover image to recognize this place quickly."
-    }
+    "beenThere": "Have you been there?",
+    "wantToGo": "Want to go",
+    "beenAlready": "I've been",
+    "where": "Where is it?",
+    "wherePlaceholder": "Address or Google Maps link",
+    "findLocation": "Find location",
+    "locationFound": "Location found.",
+    "locationNotFound": "We could not find this address. You can adjust it on the map in More details.",
+    "mapsLinkOnSave": "This link will be read when you save.",
+    "addressTooLong": "Address too long (300 characters max).",
+    "markers": "Markers",
+    "adjustOnMap": "Adjust on map"
   },
   "newPlace": {
     "title": "New place"
@@ -349,7 +341,7 @@
   "editPlace": {
     "title": "Edit place",
     "coordsPendingTitle": "Coordinates processing",
-    "coordsPending": "Stay on this screen. When extraction finishes, you will be taken to the place automatically.",
+    "coordsPending": "We are finding the location from the link. You can leave this screen; the place updates on its own.",
     "coordsFailedTitle": "We could not read the coordinates",
     "coordsFailed": "The Maps URL could not be resolved right now. Adjust the URL and save again."
   },
@@ -717,5 +709,9 @@
     "description": "The address may be wrong or the content was removed.",
     "toDiary": "Go to my diary",
     "toHome": "Go to the home page"
+  },
+  "form": {
+    "moreDetails": "More details",
+    "required": "(required)"
   }
 }

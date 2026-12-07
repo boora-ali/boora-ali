@@ -3,10 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, vi } from "vitest";
 import { PlaceForm } from "./PlaceForm";
 import { categoriesService } from "../../services/categories.service";
+import { geocodeAddress } from "../../services/geocoding.service";
 
 vi.mock("../../services/categories.service");
+vi.mock("../../services/geocoding.service", () => ({ geocodeAddress: vi.fn() }));
 
 beforeEach(() => {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("disclosure:") || key.startsWith("draft:")) localStorage.removeItem(key);
+  }
+  (geocodeAddress as ReturnType<typeof vi.fn>).mockResolvedValue(null);
   (categoriesService.listAll as ReturnType<typeof vi.fn>).mockResolvedValue([
     { public_id: "11111111-1111-4111-8111-111111111111", name: "Cafeteria" },
     { public_id: "22222222-2222-4222-8222-222222222222", name: "Restaurante" },
@@ -18,13 +24,145 @@ beforeEach(() => {
   ]);
 });
 
-test("eight or fewer categories render as uniform chips", async () => {
+const submitForm = () =>
+  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
+const openMoreDetails = () => fireEvent.click(screen.getByRole("button", { name: "More details" }));
+const openMap = () => fireEvent.click(screen.getByRole("button", { name: "Adjust on map" }));
+
+test("initial render shows only name, 'have you been?', 'where is it?' and 'More details'", () => {
   render(<PlaceForm onSubmit={async () => {}} />);
 
+  const name = screen.getByLabelText(/^name/i);
+  expect(name).toHaveAttribute("aria-required", "true");
+  expect(screen.getByText("(required)")).toBeInTheDocument();
+  expect(screen.getByRole("radiogroup", { name: "Have you been there?" })).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "Want to go" })).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByRole("radio", { name: "I've been" })).toHaveAttribute("aria-checked", "false");
+  expect(screen.getByLabelText("Where is it?")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Find location" })).toBeInTheDocument();
+
+  const more = screen.getByRole("button", { name: "More details" });
+  expect(more).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByLabelText(/instagram/i)).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/notes/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Use my location" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/optional/i)).not.toBeInTheDocument();
+});
+
+test("More details reveals the rest; the map mounts only after 'Adjust on map'", async () => {
+  render(<PlaceForm onSubmit={async () => {}} />);
+  openMoreDetails();
+
+  expect(screen.getByRole("button", { name: "More details" })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByLabelText("Instagram URL")).toBeInTheDocument();
+  expect(screen.getByLabelText("Notes")).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Cafeteria" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Favorite" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.queryByRole("button", { name: "Use my location" })).not.toBeInTheDocument();
+
+  openMap();
+  expect(screen.getByRole("button", { name: "Use my location" })).toBeInTheDocument();
+});
+
+test("the More details open state is remembered", () => {
+  const { unmount } = render(<PlaceForm onSubmit={async () => {}} />);
+  openMoreDetails();
+  unmount();
+  render(<PlaceForm onSubmit={async () => {}} />);
+  expect(screen.getByRole("button", { name: "More details" })).toHaveAttribute("aria-expanded", "true");
+});
+
+test("editing a favorite place and saving untouched keeps status favorite", async () => {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(<PlaceForm initial={{ name: "Casa", status: "favorite" }} onSubmit={onSubmit} />);
+
+  expect(screen.getByRole("radio", { name: "I've been" })).toHaveAttribute("aria-checked", "true");
+  submitForm();
+
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ status: "favorite" })));
+});
+
+test("status chips and markers map to the place statuses", async () => {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(<PlaceForm initial={{ name: "Casa" }} onSubmit={onSubmit} />);
+
+  fireEvent.click(screen.getByRole("radio", { name: "I've been" }));
+  openMoreDetails();
+  fireEvent.click(screen.getByRole("button", { name: "Would not return" }));
+  expect(screen.getByRole("button", { name: "Would not return" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+  fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+  submitForm();
+
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ status: "visited" })));
+});
+
+test("selected chips use the outline style, not coral fill", async () => {
+  render(<PlaceForm onSubmit={async () => {}} />);
+  const want = screen.getByRole("radio", { name: "Want to go" });
+  expect(want.className).toContain("bg-primary/10");
+  expect(want.className).not.toContain("text-primary-foreground");
+  expect(want.className).toContain("min-h-11");
+  openMoreDetails();
   const chip = await screen.findByRole("button", { name: "Cafeteria" });
-  expect(screen.getByRole("button", { name: "Trilha" })).toBeInTheDocument();
-  expect(chip).toHaveAttribute("aria-pressed", "false");
-  expect(screen.queryByRole("button", { name: /show more/i })).not.toBeInTheDocument();
+  fireEvent.click(chip);
+  expect(chip.className).toContain("bg-primary/10");
+  expect(chip.className).not.toContain("text-primary-foreground");
+});
+
+test("pasting a Google Maps link sends maps_url and an empty address", async () => {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(<PlaceForm initial={{ name: "Lugar", address: "Rua velha" }} onSubmit={onSubmit} />);
+
+  fireEvent.change(screen.getByLabelText("Where is it?"), { target: { value: "https://maps.app.goo.gl/x" } });
+  submitForm();
+
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ maps_url: "https://maps.app.goo.gl/x", address: "" }),
+    ),
+  );
+  expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("where");
+});
+
+test("typing an address sends address", async () => {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(<PlaceForm initial={{ name: "Lugar" }} onSubmit={onSubmit} />);
+
+  fireEvent.change(screen.getByLabelText("Where is it?"), { target: { value: "Rua 10 de Julho, 567" } });
+  submitForm();
+
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ address: "Rua 10 de Julho, 567", maps_url: "" }),
+    ),
+  );
+});
+
+test("'Find location' geocodes the address without saving", async () => {
+  (geocodeAddress as ReturnType<typeof vi.fn>).mockResolvedValue({ lat: -3.1, lon: -60.02 });
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(<PlaceForm initial={{ name: "Lugar" }} onSubmit={onSubmit} />);
+
+  fireEvent.change(screen.getByLabelText("Where is it?"), { target: { value: "Rua 10 de Julho, 567" } });
+  fireEvent.click(screen.getByRole("button", { name: "Find location" }));
+
+  expect(await screen.findByText("Location found.")).toBeInTheDocument();
+  expect(onSubmit).not.toHaveBeenCalled();
+  submitForm();
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ latitude: "-3.1", longitude: "-60.02" })),
+  );
+});
+
+test("'Find location' on a short Maps link explains it is read on save and does not save", async () => {
+  const onSubmit = vi.fn();
+  render(<PlaceForm initial={{ name: "Lugar", maps_url: "https://maps.app.goo.gl/x" }} onSubmit={onSubmit} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Find location" }));
+
+  expect(await screen.findByText("This link will be read when you save.")).toBeInTheDocument();
+  expect(onSubmit).not.toHaveBeenCalled();
 });
 
 test("more than eight categories use a searchable list with keyboard selection", async () => {
@@ -36,6 +174,7 @@ test("more than eight categories use a searchable list with keyboard selection",
   (categoriesService.listAll as ReturnType<typeof vi.fn>).mockResolvedValue(many);
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   render(<PlaceForm initial={{ name: "Lugar" }} onSubmit={onSubmit} />);
+  openMoreDetails();
 
   await user.click(await screen.findByRole("button", { name: "Category" }));
   await user.type(screen.getByRole("combobox", { name: /search category/i }), "cacho");
@@ -44,7 +183,7 @@ test("more than eight categories use a searchable list with keyboard selection",
 
   expect(screen.getByRole("button", { name: "Remove Cachoeira" })).toBeInTheDocument();
   await user.keyboard("{Escape}");
-  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
+  submitForm();
   await waitFor(() =>
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ category_ids: ["aaaaaaaa-aaaa-4aaa-8aaa-000000000007"] }),
@@ -56,7 +195,7 @@ test("requires name before submitting: inline message with focus on the field", 
   const onSubmit = vi.fn();
   render(<PlaceForm onSubmit={onSubmit} />);
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
+  submitForm();
 
   await waitFor(() => {
     expect(screen.getByText("Enter the place name")).toBeInTheDocument();
@@ -65,10 +204,9 @@ test("requires name before submitting: inline message with focus on the field", 
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
-test("character counters stay hidden while far from the limit", async () => {
+test("character counters stay hidden while far from the limit", () => {
   render(<PlaceForm onSubmit={async () => {}} />);
 
-  await screen.findByRole("button", { name: "Cafeteria" });
   expect(screen.queryByText(/^\d+\/\d+$/)).not.toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: "a".repeat(170) } });
@@ -78,37 +216,34 @@ test("character counters stay hidden while far from the limit", async () => {
 test("a server error keeps every typed value and shows one message", async () => {
   const onSubmit = vi.fn().mockRejectedValue(new Error("boom"));
   render(<PlaceForm onSubmit={onSubmit} />);
+  openMoreDetails();
 
   fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: "Café da esquina" } });
-  fireEvent.change(screen.getByLabelText(/notes/i), { target: { value: "Pão de queijo bom" } });
-  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
+  fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Pão de queijo bom" } });
+  submitForm();
 
   await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   expect(await screen.findByText(/could not save the place/i)).toBeInTheDocument();
   expect(screen.getByLabelText(/^name/i)).toHaveValue("Café da esquina");
-  expect(screen.getByLabelText(/notes/i)).toHaveValue("Pão de queijo bom");
+  expect(screen.getByLabelText("Notes")).toHaveValue("Pão de queijo bom");
 });
 
-test("submits selected category IDs instead of free category text", async () => {
+test("submits selected category IDs and raw text values", async () => {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   render(<PlaceForm onSubmit={onSubmit} />);
+  openMoreDetails();
 
   fireEvent.change(screen.getByLabelText(/^name/i), {
     target: { value: `<img src=x onerror=alert(1)>` },
   });
-  await screen.findByRole("button", { name: "Cafeteria" });
-  fireEvent.click(screen.getByRole("button", { name: "Cafeteria" }));
-  fireEvent.change(screen.getByPlaceholderText(/https:\/\/instagram\.com\/place/i), {
-    target: { value: `javascript:alert(1)` },
-  });
-  fireEvent.change(screen.getByPlaceholderText(/street, number, neighborhood/i), {
-    target: { value: `"><svg onload=alert(1)>` },
-  });
-  fireEvent.change(screen.getByLabelText(/notes/i), {
+  fireEvent.click(await screen.findByRole("button", { name: "Cafeteria" }));
+  fireEvent.change(screen.getByLabelText("Instagram URL"), { target: { value: `javascript:alert(1)` } });
+  fireEvent.change(screen.getByLabelText("Where is it?"), { target: { value: `"><svg onload=alert(1)>` } });
+  fireEvent.change(screen.getByLabelText("Notes"), {
     target: { value: `<iframe srcdoc="<script>alert(1)</script>">` },
   });
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
+  submitForm();
 
   await waitFor(() => {
     expect(onSubmit).toHaveBeenCalledWith(
@@ -129,35 +264,22 @@ test("accepts short Google Maps URLs without clearing manual coordinates", async
 
   render(
     <PlaceForm
-      initial={{
-        name: "Casa monsenhor",
-        maps_url: shortUrl,
-        latitude: "-3.10",
-        longitude: "-60.02",
-      }}
+      initial={{ name: "Casa monsenhor", maps_url: shortUrl, latitude: "-3.10", longitude: "-60.02" }}
       onSubmit={onSubmit}
     />,
   );
 
-  fireEvent.click(screen.getByTitle(/Maps/i));
-  expect(screen.queryByText(/coordenadas não encontradas/i)).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Where is it?")).toHaveValue(shortUrl);
+  submitForm();
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
-
-  await waitFor(() => {
-    expect(onSubmit).toHaveBeenCalled();
-  });
-
-  expect(onSubmit).toHaveBeenCalledWith(
-    expect.objectContaining({
-      maps_url: shortUrl,
-      latitude: "-3.10",
-      longitude: "-60.02",
-    }),
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ maps_url: shortUrl, latitude: "-3.10", longitude: "-60.02" }),
+    ),
   );
 });
 
-test("changing the maps url to a short Google Maps link clears the pin (backend will resolve)", async () => {
+test("changing to a short Google Maps link clears the pin (backend will resolve)", async () => {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   const shortUrl = "https://maps.app.goo.gl/KaeiRuA7EwybcJCu7";
 
@@ -173,80 +295,49 @@ test("changing the maps url to a short Google Maps link clears the pin (backend 
     />,
   );
 
-  fireEvent.change(screen.getByDisplayValue("https://www.google.com/maps/@-3.10,-60.02,17z"), {
-    target: { value: shortUrl },
-  });
+  fireEvent.change(screen.getByLabelText("Where is it?"), { target: { value: shortUrl } });
+  submitForm();
 
-  fireEvent.submit(screen.getByRole("button", { name: "Save place" }).closest("form")!);
-
-  await waitFor(() => {
+  await waitFor(() =>
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        maps_url: shortUrl,
-        latitude: null,
-        longitude: null,
-      }),
-    );
-  });
+      expect.objectContaining({ maps_url: shortUrl, latitude: null, longitude: null }),
+    ),
+  );
 });
 
-test("short Google Maps URLs can be saved and resolved from the icon action", async () => {
-  const onResolveMapsUrl = vi.fn().mockResolvedValue(undefined);
-  const shortUrl = "https://maps.app.goo.gl/KaeiRuA7EwybcJCu7";
-
+test("shows the saved pin when the map is opened", () => {
   render(
     <PlaceForm
-      initial={{
-        name: "Casa monsenhor",
-        maps_url: shortUrl,
-      }}
+      initial={{ name: "Casa monsenhor", latitude: "-3.10", longitude: "-60.02" }}
       onSubmit={vi.fn()}
-      onResolveMapsUrl={onResolveMapsUrl}
     />,
   );
-
-  fireEvent.click(screen.getByTitle(/save and process short maps url/i));
-
-  await waitFor(() => {
-    expect(onResolveMapsUrl).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: "Casa monsenhor",
-        maps_url: shortUrl,
-      }),
-    );
-  });
+  openMoreDetails();
+  openMap();
+  expect(screen.getByText("-3.1000000, -60.0200000")).toBeInTheDocument();
 });
 
-test("syncs the map pin when the initial coordinates change", async () => {
-  const { rerender } = render(
-    <PlaceForm
-      key="a"
-      initial={{
-        name: "Casa monsenhor",
-        maps_url: "https://maps.app.goo.gl/KaeiRuA7EwybcJCu7",
-        latitude: "-3.10",
-        longitude: "-60.02",
-      }}
-      onSubmit={vi.fn()}
-    />,
+test("offers a stored draft and restores it only on Continue", () => {
+  localStorage.setItem(
+    "draft:place:new",
+    JSON.stringify({ v: 1, savedAt: new Date().toISOString(), values: { name: "Rascunho", status: "visited" } }),
   );
+  render(<PlaceForm draftKey="place:new" onSubmit={vi.fn()} />);
 
-  expect(screen.getByText("-3.1000000, -60.0200000")).toBeInTheDocument();
+  expect(screen.getByLabelText(/^name/i)).toHaveValue("");
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByLabelText(/^name/i)).toHaveValue("Rascunho");
+  expect(screen.getByRole("radio", { name: "I've been" })).toHaveAttribute("aria-checked", "true");
+});
 
-  rerender(
-    <PlaceForm
-      key="b"
-      initial={{
-        name: "Casa monsenhor",
-        maps_url: "https://www.google.com/maps/@-3.11,-60.03,17z",
-        latitude: "-3.11",
-        longitude: "-60.03",
-      }}
-      onSubmit={vi.fn()}
-    />,
-  );
+test("a successful save clears the draft", async () => {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(<PlaceForm draftKey="place:new" onSubmit={onSubmit} />);
+  fireEvent.change(screen.getByLabelText(/^name/i), { target: { value: "Café" } });
+  await waitFor(() => expect(localStorage.getItem("draft:place:new")).not.toBeNull());
 
-  await waitFor(() => {
-    expect(screen.getByText("-3.1100000, -60.0300000")).toBeInTheDocument();
-  });
+  submitForm();
+  await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  expect(localStorage.getItem("draft:place:new")).toBeNull();
 });
