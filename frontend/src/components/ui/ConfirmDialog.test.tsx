@@ -51,3 +51,23 @@ test("confirm runs the action", async () => {
   await user.click(screen.getByRole("button", { name: "Excluir" }));
   expect(onConfirm).toHaveBeenCalledOnce();
 });
+
+test("destructive confirm is outline-style below md, not filled", async () => {
+  const user = userEvent.setup();
+  render(<Harness onConfirm={vi.fn()} />);
+  await user.click(screen.getByRole("button", { name: "Excluir visita" }));
+  const confirm = screen.getByRole("button", { name: "Excluir" });
+  expect(confirm.className).toContain("max-md:bg-transparent");
+  const cancel = screen.getByRole("button", { name: "Cancelar" });
+  expect(cancel.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("footer stacks Cancel first below md (no flex-col-reverse)", async () => {
+  const user = userEvent.setup();
+  render(<Harness onConfirm={vi.fn()} />);
+  await user.click(screen.getByRole("button", { name: "Excluir visita" }));
+  const footer = screen.getByRole("button", { name: "Cancelar" }).parentElement!;
+  expect(footer.className).not.toContain("flex-col-reverse");
+  expect(footer.className).toContain("flex-col");
+  expect(footer.className).toContain("md:flex-row");
+});

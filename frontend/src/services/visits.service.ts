@@ -20,4 +20,7 @@ export const visitsService = {
     api.patch<Visit>(`/visits/${publicId}/`, toPayload(data)).then((r) => r.data),
 
   remove: (publicId: string) => api.delete(`/visits/${publicId}/`),
+
+  restore: (publicId: string) =>
+    api.post(`/visits/${publicId}/restore/`).then(() => undefined),
 };

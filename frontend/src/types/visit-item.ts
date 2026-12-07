@@ -5,9 +5,9 @@ export interface VisitItem {
   visit: number;
   name: string;
   type: VisitItemType;
-  rating: number;
+  rating: number | null;
   price: string;
-  would_order_again: boolean;
+  would_order_again: boolean | null;
   notes?: string;
   photo?: string;
   created_at: string;

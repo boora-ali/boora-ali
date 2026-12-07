@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { visitItemsService } from "./visit-items.service";
 import { api } from "./api";
+import { hasFile } from "./form-data";
 
 vi.mock("./api", () => ({
   api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -60,6 +61,30 @@ describe("visitItemsService.update", () => {
       "/visit-items/item-1/",
       expect.objectContaining({ price: "7" }),
     );
+  });
+});
+
+describe("visitItemsService.update clearing price", () => {
+  test("sends price: null so PATCH clears the stored price", async () => {
+    vi.mocked(api.patch).mockResolvedValueOnce({ data: {} } as never);
+    await visitItemsService.update("item-1", { name: "Café", price: null });
+    const [, payload] = vi.mocked(api.patch).mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload).toHaveProperty("price", null);
+  });
+
+  test("sends a blank price in multipart updates (DRF reads it as null)", async () => {
+    vi.mocked(hasFile).mockReturnValueOnce(true);
+    vi.mocked(api.patch).mockResolvedValueOnce({ data: {} } as never);
+    await visitItemsService.update("item-1", { name: "Café", price: null });
+    const [, payload] = vi.mocked(api.patch).mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload).toHaveProperty("price", "");
+  });
+
+  test("leaves price out of the update when not given", async () => {
+    vi.mocked(api.patch).mockResolvedValueOnce({ data: {} } as never);
+    await visitItemsService.update("item-1", { name: "Café" });
+    const [, payload] = vi.mocked(api.patch).mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload.price).toBeUndefined();
   });
 });
 

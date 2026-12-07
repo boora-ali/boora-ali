@@ -506,3 +506,50 @@ class CollectionShareDetailSerializer(serializers.Serializer):
             "place_count": len(places),
             "places": places,
         }
+
+
+class QuickEntryPlaceSerializer(serializers.Serializer):
+    public_id = serializers.UUIDField(required=False)
+    name = serializers.CharField(required=False, max_length=200)
+    address = serializers.CharField(required=False, allow_blank=True, max_length=300)
+
+    def validate(self, attrs):
+        has_id = "public_id" in attrs
+        has_name = bool(attrs.get("name", "").strip())
+        if has_id == has_name:
+            raise serializers.ValidationError(
+                "Provide exactly one of public_id or name."
+            )
+        return attrs
+
+
+class QuickEntryVisitItemSerializer(serializers.ModelSerializer):
+    notes = serializers.CharField(required=False, allow_blank=True, max_length=5000)
+
+    class Meta:
+        model = VisitItem
+        fields = ("name", "type", "rating", "price", "would_order_again", "notes")
+
+
+class QuickEntrySerializer(serializers.ModelSerializer):
+    place = QuickEntryPlaceSerializer()
+    items = QuickEntryVisitItemSerializer(
+        many=True, required=False, default=list, max_length=50
+    )
+    visited_at = serializers.DateTimeField(required=False)
+    general_notes = serializers.CharField(
+        required=False, allow_blank=True, max_length=5000
+    )
+
+    class Meta:
+        model = Visit
+        fields = (
+            "place",
+            "visited_at",
+            "environment_rating",
+            "service_rating",
+            "overall_rating",
+            "would_return",
+            "general_notes",
+            "items",
+        )

@@ -6,6 +6,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "../ui/DatePicker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MinRatingChips } from "./MinRatingChips";
 import type { PlaceFilters } from "../../services/places.service";
 import { PLACE_STATUSES } from "../../utils/constants";
 
@@ -108,25 +109,11 @@ export function PlaceFilterPopover({ filters, onApply, search, onSearchChange, s
               )} />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className={labelClass}>{t("filters.min_rating")}</label>
-                <Controller control={form.control} name="min_rating" render={({ field }) => (
-                  <Select value={field.value ? String(field.value) : ALL} onValueChange={(value) => field.onChange(value === ALL ? "" : Number(value))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value={ALL}>{t("filters.any")}</SelectItem>{[1, 2, 3, 4, 5].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-                  </Select>
-                )} />
-              </div>
-              <div>
-                <label className={labelClass}>{t("filters.max_rating")}</label>
-                <Controller control={form.control} name="max_rating" render={({ field }) => (
-                  <Select value={field.value ? String(field.value) : ALL} onValueChange={(value) => field.onChange(value === ALL ? "" : Number(value))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value={ALL}>{t("filters.any")}</SelectItem>{[1, 2, 3, 4, 5].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-                  </Select>
-                )} />
-              </div>
+            <div>
+              <label className={labelClass}>{t("filters.min_rating")}</label>
+              <Controller control={form.control} name="min_rating" render={({ field }) => (
+                <MinRatingChips value={field.value} onChange={field.onChange} />
+              )} />
             </div>
 
             <div>

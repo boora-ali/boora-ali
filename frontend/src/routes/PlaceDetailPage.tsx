@@ -16,7 +16,6 @@ import { toast } from "sonner";
 
 import { shareService } from "../services/share.service";
 import { placesService, type PlaceWithVisits } from "../services/places.service";
-import { visitsService } from "../services/visits.service";
 import { collectionsService, type Collection } from "../services/collections.service";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -31,8 +30,9 @@ import { MapModal } from "../components/ui/MapModal";
 import { ImageWithSpinner } from "../components/ui/ImageWithSpinner";
 import { SectionLoading } from "../components/ui/SectionLoading";
 import { OverflowMenu } from "../components/ui/OverflowMenu";
-import { ConfirmDialog } from "../components/ui/ConfirmDialog";
-import { fmtPrice, fmtRating } from "../utils/formatters";
+import { undoableDelete } from "../utils/undoable-delete";
+import { fmtPrice } from "../utils/formatters";
+import { ratingLabel } from "../utils/rating-level";
 import { sanitizeUrl } from "../utils/url";
 import { notifyPlacesChanged } from "../utils/places-state";
 import NotFoundPage from "./NotFoundPage";
@@ -77,7 +77,6 @@ export default function PlaceDetailPage() {
   const [place, setPlace] = useState<PlaceWithVisits | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [coverLightboxOpen, setCoverLightboxOpen] = useState(false);
   const [collectionSheetOpen, setCollectionSheetOpen] = useState(false);
@@ -222,11 +221,24 @@ export default function PlaceDetailPage() {
   async function handleDeletePlace() {
     if (!place || deleting) return;
     setDeleting(true);
+    const publicId = place.public_id;
     try {
-      await placesService.remove(place.public_id);
-      notifyPlacesChanged();
-      toast.success(t("placeDetail.deletedToast"));
-      nav("/places");
+      await undoableDelete({
+        remove: () => placesService.remove(publicId),
+        restore: () => placesService.restore(publicId),
+        message: t("undo.placeDeleted"),
+        undoLabel: t("undo.action"),
+        onRemoved: () => {
+          notifyPlacesChanged();
+          nav("/places");
+        },
+        onRestored: () => {
+          notifyPlacesChanged();
+          // Undo can come seconds later: only return to the place if the user is
+          // still on the list we sent them to (BrowserRouter keeps window.location in sync).
+          if (window.location.pathname.replace(/\/+$/, "") === "/places") nav(`/places/${publicId}`);
+        },
+      });
     } catch {
       toast.error(t("common.error"));
     } finally {
@@ -255,7 +267,7 @@ export default function PlaceDetailPage() {
   const mapsUrl = sanitizeUrl(place.maps_url);
   const instagramUrl = sanitizeUrl(place.instagram_url);
   const categories = place.categories?.map((category) => category.name).join(", ") || place.category;
-  const newVisitHref = `/places/${place.public_id}/visits/new`;
+  const newVisitHref = `/anotar?place=${place.public_id}`;
   const hasAbout = Boolean(place.address || instagramUrl || mapsUrl || hasCoordinates || place.notes);
 
   return (
@@ -326,7 +338,7 @@ export default function PlaceDetailPage() {
                 label: t("placeDetail.delete"),
                 icon: Trash2,
                 destructive: true,
-                onSelect: () => setDeleteConfirmOpen(true),
+                onSelect: () => void handleDeletePlace(),
               },
             ]}
           />
@@ -387,7 +399,7 @@ export default function PlaceDetailPage() {
             <SummaryStat label={t("placeDetail.consumables.items")} value={place.consumables_count} />
             <SummaryStat
               label={t("placeDetail.consumables.avgRating")}
-              value={place.average_consumable_rating == null ? t("common.na") : fmtRating(place.average_consumable_rating)}
+              value={place.average_consumable_rating == null ? t("common.na") : (ratingLabel(t, place.average_consumable_rating) ?? t("common.na"))}
             />
             <SummaryStat
               label={t("placeDetail.consumables.totalSpent")}
@@ -413,8 +425,7 @@ export default function PlaceDetailPage() {
                 <VisitCard
                   visit={v}
                   onEdit={() => nav(`/visits/${v.public_id}/edit`, { state: { visit: v, placePublicId: place.public_id } })}
-                  onDelete={async () => {
-                    await visitsService.remove(v.public_id);
+                  onDeleted={async () => {
                     const refreshed = await placesService.get(id!);
                     setPlace(refreshed);
                   }}
@@ -524,16 +535,6 @@ export default function PlaceDetailPage() {
         </SheetContent>
       </Sheet>
 
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title={t("placeDetail.deleteConfirmTitle")}
-        description={`${t("placeDetail.deleteConfirmMessage")} ${t("placeDetail.deleteConfirmRestore")}`}
-        confirmLabel={t("placeDetail.delete")}
-        destructive
-        pending={deleting}
-        onConfirm={handleDeletePlace}
-      />
     </div>
   );
 }

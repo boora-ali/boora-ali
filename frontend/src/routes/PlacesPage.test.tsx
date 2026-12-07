@@ -43,6 +43,21 @@ test("shows empty state when no places", async () => {
   await waitFor(() => expect(screen.getByText(/your diary is still empty/i)).toBeInTheDocument());
 });
 
+test("empty diary: Anotar is the only coral-filled action, Novo lugar is outline", async () => {
+  (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
+  const { container } = renderPage();
+  await waitFor(() => expect(screen.getByText(/your diary is still empty/i)).toBeInTheDocument());
+
+  // Button's default (coral) variant; status filter chips use their own toggle style.
+  const filled = container.querySelectorAll('[class~="hover:bg-primary/90"]');
+  expect(filled).toHaveLength(1);
+  expect(filled[0]).toHaveAttribute("href", "/anotar");
+  for (const link of screen.getAllByRole("link", { name: "New place" })) {
+    expect(link).toHaveAttribute("href", "/places/new");
+    expect(link).not.toHaveClass("bg-primary");
+  }
+});
+
 test("standard page header: sentence-case title, one primary action, no brand heading", async () => {
   (placesService.list as ReturnType<typeof vi.fn>).mockResolvedValue(emptyPage);
   renderPage();

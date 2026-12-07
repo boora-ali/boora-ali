@@ -4,6 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "../ui/DatePicker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MinRatingChips } from "./MinRatingChips";
 import type { PlaceFilters } from "../../services/places.service";
 import { PLACE_STATUSES } from "../../utils/constants";
 
@@ -57,21 +58,7 @@ export function PlaceFilterSheet({ open, onOpenChange, filters, onApply }: Props
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-text">{t("filters.min_rating")}</label>
             <Controller control={form.control} name="min_rating" render={({ field }) => (
-              <Select value={field.value ? String(field.value) : ALL} onValueChange={(value) => field.onChange(value === ALL ? "" : Number(value))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value={ALL}>{t("filters.any")}</SelectItem>{[1, 2, 3, 4, 5].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-              </Select>
-            )} />
-          </div>
-
-          {/* Max rating */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-text">{t("filters.max_rating")}</label>
-            <Controller control={form.control} name="max_rating" render={({ field }) => (
-              <Select value={field.value ? String(field.value) : ALL} onValueChange={(value) => field.onChange(value === ALL ? "" : Number(value))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value={ALL}>{t("filters.any")}</SelectItem>{[1, 2, 3, 4, 5].map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-              </Select>
+              <MinRatingChips value={field.value} onChange={field.onChange} />
             )} />
           </div>
 

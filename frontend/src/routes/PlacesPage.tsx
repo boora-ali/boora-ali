@@ -189,12 +189,19 @@ export default function PlacesPage() {
           </>
         }
         action={
-          <Button asChild data-testid="places-new-place-button">
-            <Link to="/places/new" data-testid="places-new-place-link">
-              <Plus aria-hidden="true" />
-              {t("places.new")}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" data-testid="places-new-place-button">
+              <Link to="/places/new" data-testid="places-new-place-link">
+                {t("places.new")}
+              </Link>
+            </Button>
+            <Button asChild data-testid="places-quick-entry-button">
+              <Link to="/anotar">
+                <Plus aria-hidden="true" />
+                {t("quickEntry.title")}
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -236,7 +243,8 @@ export default function PlacesPage() {
         emptyTitle={debouncedSearch ? t("places.emptySearch.title") : t("places.empty.title")}
         emptyDescription={debouncedSearch ? t("places.emptySearch.description") : t("places.empty.description")}
         emptyAction={!debouncedSearch ? (
-          <Button asChild>
+          // Outline: "Anotar" in the header is the screen's one coral action.
+          <Button asChild variant="outline">
             <Link to="/places/new">{t("places.new")}</Link>
           </Button>
         ) : undefined}
