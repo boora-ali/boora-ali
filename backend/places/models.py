@@ -234,7 +234,11 @@ class Visit(BaseModel):
         blank=True,
     )
     would_return = models.BooleanField(
-        default=True, verbose_name="would return", db_column="would_return"
+        null=True,
+        blank=True,
+        default=None,
+        verbose_name="would return",
+        db_column="would_return",
     )
     general_notes = models.TextField(
         blank=True, verbose_name="general notes", db_column="general_notes"
@@ -312,7 +316,11 @@ class VisitItem(BaseModel):
         blank=True,
     )
     would_order_again = models.BooleanField(
-        default=True, verbose_name="would order again", db_column="would_order_again"
+        null=True,
+        blank=True,
+        default=None,
+        verbose_name="would order again",
+        db_column="would_order_again",
     )
     notes = models.TextField(blank=True, verbose_name="notes", db_column="notes")
     photo = models.ImageField(

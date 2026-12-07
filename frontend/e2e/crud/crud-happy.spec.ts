@@ -10,8 +10,8 @@ test("user can create and edit a place", async ({ page, request }) => {
   // When the user fills in the new place form and saves
   await page.goto("/places/new");
   await page.getByLabel("Nome").fill(placeSeed.name);
-  await page.getByLabel("Categoria").fill(placeSeed.category);
-  await page.getByLabel("Endereço").fill(placeSeed.address);
+  await page.getByLabel("Onde fica?").fill(placeSeed.address);
+  await page.getByRole("button", { name: "Mais detalhes", expanded: false }).click();
   await page.getByLabel("Notas").fill(placeSeed.notes);
   await page.getByRole("button", { name: "Salvar" }).click();
 

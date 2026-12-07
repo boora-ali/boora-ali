@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
-import { within } from "@testing-library/react";
+import { toast } from "sonner";
 import { beforeEach, vi } from "vitest";
 import { PlaceCard } from "./PlaceCard";
 import type { Place } from "../../types/place";
@@ -15,6 +15,9 @@ vi.mock("react-router", async () => {
 });
 
 vi.mock("../../services/places.service");
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}));
 
 vi.mock("../ui/context-menu", () => ({
   ContextMenu: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -138,20 +141,7 @@ test("renders placeholder icon when no cover_photo", () => {
   expect(screen.getByRole("article")).toBeInTheDocument();
 });
 
-test("opens delete confirmation dialog instead of native confirm", () => {
-  render(
-    <MemoryRouter>
-      <PlaceCard place={place} onDeleted={vi.fn()} />
-    </MemoryRouter>
-  );
-
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
-  expect(screen.getByText(/delete place/i)).toBeInTheDocument();
-});
-
-test("confirming delete calls remove and onDeleted", async () => {
+test("delete removes immediately without a dialog, calls onDeleted and offers undo", async () => {
   const onDeleted = vi.fn();
   (placesService.remove as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
 
@@ -162,34 +152,12 @@ test("confirming delete calls remove and onDeleted", async () => {
   );
 
   fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-  const dialog = await screen.findByRole("dialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: /delete/i }));
 
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await waitFor(() => expect(placesService.remove).toHaveBeenCalledWith("place-1"));
   await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
-});
-
-test("keeps the delete confirmation open until the place is removed", async () => {
-  let resolveDelete!: () => void;
-  (placesService.remove as ReturnType<typeof vi.fn>).mockReturnValueOnce(
-    new Promise<void>((resolve) => { resolveDelete = resolve; }),
+  expect(toast).toHaveBeenCalledWith(
+    expect.stringMatching(/moved to trash/i),
+    expect.objectContaining({ duration: 8000 }),
   );
-
-  render(
-    <MemoryRouter>
-      <PlaceCard place={place} onDeleted={vi.fn()} />
-    </MemoryRouter>
-  );
-
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-  const dialog = await screen.findByRole("dialog");
-  const deleteButton = within(dialog).getByRole("button", { name: /delete/i });
-  fireEvent.click(deleteButton);
-
-  expect(deleteButton).toBeDisabled();
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-  resolveDelete();
-
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });

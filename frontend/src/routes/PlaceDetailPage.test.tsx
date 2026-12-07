@@ -4,9 +4,13 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, vi } from "vitest";
 import { placesService } from "../services/places.service";
 import PlaceDetailPage from "./PlaceDetailPage";
+import { toast } from "sonner";
 
 vi.mock("../services/places.service");
 vi.mock("../services/visits.service");
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}));
 
 vi.mock("../components/visits/VisitCard", () => ({
   VisitCard: ({
@@ -185,23 +189,7 @@ test("renders visits when place has visits", async () => {
   );
 });
 
-test("delete button opens confirmation dialog", async () => {
-  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-    ...basePlace,
-    coords_status: "resolved",
-  });
-
-  renderDetail();
-
-  await screen.findByText("Café X");
-
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
-
-  expect(await screen.findByRole("dialog")).toBeInTheDocument();
-  expect(screen.getByText(/delete place/i)).toBeInTheDocument();
-});
-
-test("confirming delete calls remove and navigates to /places", async () => {
+test("delete removes immediately without a dialog, navigates and offers undo", async () => {
   (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
     ...basePlace,
     coords_status: "resolved",
@@ -209,62 +197,66 @@ test("confirming delete calls remove and navigates to /places", async () => {
   (placesService.remove as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
 
   renderDetail();
-
   await screen.findByText("Café X");
 
   fireEvent.click(screen.getByRole("button", { name: /delete/i }));
 
-  const dialog = await screen.findByRole("dialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: /delete/i }));
-
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await waitFor(() => expect(placesService.remove).toHaveBeenCalledWith("place-1"));
   await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith("/places"));
+  expect(toast).toHaveBeenCalledWith(
+    expect.stringMatching(/moved to trash/i),
+    expect.objectContaining({ duration: 8000 }),
+  );
 });
 
-test("keeps the place deletion confirmation open while the request is pending", async () => {
-  let resolveDelete!: () => void;
+test("undo restores the place and navigates back to it", async () => {
   (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
     ...basePlace,
     coords_status: "resolved",
   });
-  (placesService.remove as ReturnType<typeof vi.fn>).mockReturnValueOnce(
-    new Promise<void>((resolve) => { resolveDelete = resolve; }),
-  );
+  (placesService.remove as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+  (placesService.restore as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
 
   renderDetail();
   await screen.findByText("Café X");
   fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+  await waitFor(() => expect(toast).toHaveBeenCalled());
 
-  const dialog = await screen.findByRole("dialog");
-  const deleteButton = within(dialog).getByRole("button", { name: /delete/i });
-  fireEvent.click(deleteButton);
+  const options = (toast as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1] as {
+    action: { onClick: () => void };
+  };
+  window.history.pushState({}, "", "/places");
+  options.action.onClick();
 
-  expect(deleteButton).toBeDisabled();
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-  resolveDelete();
-  await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith("/places"));
+  await waitFor(() => expect(placesService.restore).toHaveBeenCalledWith("place-1"));
+  await waitFor(() => expect(navigateSpy).toHaveBeenLastCalledWith("/places/place-1"));
+  window.history.pushState({}, "", "/");
 });
 
-test("cancelling delete does not call remove", async () => {
+test("undo does not yank the user away when they already left the list", async () => {
   (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
     ...basePlace,
     coords_status: "resolved",
   });
+  (placesService.remove as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+  (placesService.restore as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
 
   renderDetail();
-
   await screen.findByText("Café X");
-
   fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+  await waitFor(() => expect(toast).toHaveBeenCalled());
 
-  const dialog = await screen.findByRole("dialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: /cancel/i }));
+  const options = (toast as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1] as {
+    action: { onClick: () => void };
+  };
+  window.history.pushState({}, "", "/account");
+  options.action.onClick();
 
-  await waitFor(() =>
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-  );
-  expect(placesService.remove).not.toHaveBeenCalled();
+  await waitFor(() => expect(placesService.restore).toHaveBeenCalledWith("place-1"));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(navigateSpy).not.toHaveBeenCalledWith("/places/place-1");
+  window.history.pushState({}, "", "/");
 });
 
 test("renders cover photo via AuthImage", async () => {
@@ -383,16 +375,17 @@ test("title area has exactly two controls: Add visit + the more-actions menu", a
   expect(within(about).getByRole("link", { name: /instagram/i })).toBeInTheDocument();
 });
 
-test("delete confirmation focuses Cancel first (safe default)", async () => {
-  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+test("shows average consumable rating as a word", async () => {
+  (placesService.get as ReturnType<typeof vi.fn>).mockResolvedValue({
     ...basePlace,
-    coords_status: "resolved",
+    consumables_count: 2,
+    average_consumable_rating: 6.5,
+    total_consumed_amount: "20.00",
   });
 
   renderDetail();
-  await screen.findByText("Café X");
-  fireEvent.click(screen.getByRole("button", { name: /delete/i }));
 
-  const dialog = await screen.findByRole("dialog");
-  await waitFor(() => expect(within(dialog).getByRole("button", { name: /cancel/i })).toHaveFocus());
+  expect(await screen.findByText("Average item rating")).toBeInTheDocument();
+  expect(screen.getByText("Ok")).toBeInTheDocument();
+  expect(screen.queryByText(/6[.,]5/)).not.toBeInTheDocument();
 });

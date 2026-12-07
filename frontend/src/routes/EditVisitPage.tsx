@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
 import { useNavigate, useParams, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { visitsService } from "../services/visits.service";
@@ -9,7 +10,15 @@ import { PageHeader } from "../components/ui/PageHeader";
 import type { Visit } from "../types/visit";
 import { PageState } from "../components/ui/PageState";
 import { useUnsavedChangesWarning } from "../hooks/useUnsavedChangesWarning";
+import { undoableDelete } from "../utils/undoable-delete";
 type LocationState = { visit?: Visit; placePublicId?: string };
+
+const isNotFound = (error: unknown) => axios.isAxiosError(error) && error.response?.status === 404;
+
+/** An item deleted meanwhile (e.g. in another tab) is already gone: a 404 is not a failure. */
+const ignoreNotFound = (error: unknown) => {
+  if (!isNotFound(error)) throw error;
+};
 
 export default function EditVisitPage() {
   const { id } = useParams();
@@ -67,20 +76,31 @@ export default function EditVisitPage() {
         <div className="space-y-4">
           <PageHeader title={t("visitForm.editTitle")} />
           <VisitForm
+            key={visit?.public_id}
             initial={visit ?? undefined}
             initialItems={visit?.items ?? []}
+            draftKey={visit ? `visit:edit:${visit.public_id}` : undefined}
             onDirtyChange={setIsDirty}
+            onRemoveSavedItem={async (item, restoreRow) => {
+              const itemId = item.public_id!;
+              try {
+                await undoableDelete({
+                  remove: () => visitItemsService.remove(itemId),
+                  restore: () => visitItemsService.restore(itemId),
+                  message: t("undo.itemDeleted"),
+                  undoLabel: t("undo.action"),
+                  onRestored: restoreRow,
+                });
+              } catch (error) {
+                ignoreNotFound(error);
+              }
+            }}
             onSubmit={async (visitData, items) => {
-              const previousItems = visit?.items ?? [];
-              const itemIds = new Set(items.flatMap((item) => item.public_id ? [item.public_id] : []));
               await Promise.all([
                 visitsService.update(id!, visitData),
-                ...items.map(({ public_id, visit: _visit, created_at: _createdAt, updated_at: _updatedAt, ...item }) => public_id
-                  ? visitItemsService.update(public_id, item)
+                ...items.map(({ public_id, ...item }) => public_id
+                  ? visitItemsService.update(public_id, item).catch(ignoreNotFound)
                   : visitItemsService.create(id!, item)),
-                ...previousItems
-                  .filter((item) => !itemIds.has(item.public_id))
-                  .map((item) => visitItemsService.remove(item.public_id)),
               ]);
               nav(state.placePublicId ? `/places/${state.placePublicId}` : "/places", { replace: true });
             }}

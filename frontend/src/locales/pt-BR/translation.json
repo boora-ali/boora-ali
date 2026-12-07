@@ -61,7 +61,8 @@
     "title": "Filtrar lugares",
     "status": "Status",
     "min_rating": "Nota mínima",
-    "max_rating": "Nota máxima",
+    "rating_ok_plus": "Ok ou melhor",
+    "rating_great_only": "Só ótimos",
     "date_from": "Visitado após",
     "date_to": "Visitado antes",
     "apply": "Aplicar",
@@ -206,9 +207,6 @@
   "placeDetail": {
     "edit": "Editar",
     "delete": "Excluir",
-    "deleteConfirmTitle": "Excluir lugar",
-    "deleteConfirmMessage": "Tem certeza que deseja excluir este lugar?",
-    "deleteConfirmRestore": "Você pode restaurá-lo pela lixeira.",
     "instagram": "Instagram",
     "maps": "Abrir no mapa",
     "actions": "Mais ações",
@@ -226,7 +224,6 @@
       "add": "Adicionar visita",
       "empty": "Nenhuma visita ainda."
     },
-    "deletedToast": "Lugar movido para a lixeira",
     "about": "Sobre",
     "actionsFor": "Mais ações para {{name}}",
     "openPhoto": "Ver foto ampliada"
@@ -277,7 +274,7 @@
         },
         "geoapify": {
           "label": "Geoapify",
-          "detail": "localização aproximada (arredondada para ~100 m) enviada para encontrar lugares próximos na descoberta e não armazenada."
+          "detail": "localização aproximada (arredondada para ~100 m) enviada para encontrar lugares próximos na descoberta e não armazenada."
         }
       },
       "retention": {
@@ -301,14 +298,9 @@
     "name": "Nome",
     "namePlaceholder": "Ex: Café Tia Maria",
     "category": "Categoria",
-    "showAllCategories": "Mostrar mais ({{count}})",
-    "showLessCategories": "Mostrar menos",
     "categoryPlaceholder": "Escolha categorias",
-    "address": "Endereço",
-    "addressPlaceholder": "Rua, número, bairro...",
     "instagram": "URL do Instagram",
     "instagramPlaceholder": "https://instagram.com/lugar",
-    "maps": "Link do Google Maps",
     "location": "Localização",
     "locationHint": "Clique para colocar o pin. Arraste o mapa para ajustar a região.",
     "clearLocation": "Remover localização",
@@ -320,11 +312,6 @@
     "zoomIn": "Aproximar mapa",
     "zoomOut": "Afastar mapa",
     "geocoding": "Buscando endereço...",
-    "extractCoords": "Extrair localização de URL completa do Maps",
-    "saveAndResolveMapsUrl": "Salvar e processar URL curta do Maps",
-    "saveAndResolveMapsUrlHint": "URLs curtas do Maps são salvas e processadas imediatamente.",
-    "coordsNotFound": "Coordenadas não encontradas nesta URL. Use a URL completa do Google Maps.",
-    "status": "Status",
     "notes": "Notas",
     "notesPlaceholder": "Dicas, horários, observações...",
     "coverPhoto": "Foto de capa",
@@ -335,16 +322,18 @@
     "nameRequired": "Informe o nome do lugar",
     "saveError": "Não conseguimos salvar o lugar. Seus dados continuam no formulário.",
     "coverPreviewAlt": "Prévia da capa",
-    "sections": {
-      "basic": "Sobre o lugar",
-      "basicDescription": "Nome, categoria e status.",
-      "location": "Localização",
-      "locationDescription": "Endereço, link do Google Maps e pin no mapa.",
-      "notes": "Notas",
-      "notesDescription": "O que vale lembrar antes de voltar.",
-      "photo": "Foto",
-      "photoDescription": "Imagem de capa para reconhecer o lugar rápido."
-    }
+    "beenThere": "Você já foi?",
+    "wantToGo": "Quero ir",
+    "beenAlready": "Já fui",
+    "where": "Onde fica?",
+    "wherePlaceholder": "Endereço ou link do Google Maps",
+    "findLocation": "Buscar local",
+    "locationFound": "Local encontrado.",
+    "locationNotFound": "Não encontramos este endereço. Você pode ajustar no mapa em Mais detalhes.",
+    "mapsLinkOnSave": "Este link será lido quando você salvar.",
+    "addressTooLong": "Endereço muito longo (máximo de 300 caracteres).",
+    "markers": "Marcadores",
+    "adjustOnMap": "Ajustar no mapa"
   },
   "newPlace": {
     "title": "Novo lugar"
@@ -352,17 +341,17 @@
   "editPlace": {
     "title": "Editar lugar",
     "coordsPendingTitle": "Coordenadas em processamento",
-    "coordsPending": "Fique nesta tela. Quando a extração terminar, você será levado ao lugar automaticamente.",
+    "coordsPending": "Estamos buscando o local a partir do link. Você pode sair desta tela; o lugar é atualizado sozinho.",
     "coordsFailedTitle": "Não conseguimos ler as coordenadas",
     "coordsFailed": "A URL do Maps não pôde ser resolvida agora. Ajuste a URL e salve novamente."
   },
   "visitForm": {
     "visitedAt": "Visitado em",
-    "environmentRating": "Ambiente (0-10)",
-    "serviceRating": "Atendimento (0-10)",
-    "overallRating": "Geral (0-10)",
-    "wouldReturn": "Eu voltaria nesse lugar",
-    "generalNotes": "Observações gerais",
+    "environmentRating": "Ambiente",
+    "serviceRating": "Atendimento",
+    "overallRating": "Nota geral",
+    "wouldReturn": "Voltaria?",
+    "generalNotes": "Observações",
     "notesPlaceholder": "Como foi? O que ficou de memória?",
     "photo": "Foto",
     "visitPhotoAlt": "Foto da visita",
@@ -383,7 +372,14 @@
       "consumed": "O que registrou?",
       "photo": "Foto da visita"
     },
-    "removeItemDescription": "O item sai desta visita quando você salvar."
+    "removeItemDescription": "O item sai desta visita quando você salvar.",
+    "newTitleFor": "Nova visita a {{place}}",
+    "whatDidYouHave": "O que você comeu?",
+    "addAnother": "+ outro item",
+    "when": "Hoje, {{time}} · mudar",
+    "whenDate": "{{date}} · mudar",
+    "detailRating": "Detalhar nota",
+    "photoNotSent": "Foto não enviada"
   },
   "status": {
     "want_to_visit": "Quero visitar",
@@ -404,7 +400,7 @@
     "name": "Nome do item",
     "namePlaceholder": "Prato, exercício, exposição...",
     "type": "Tipo",
-    "rating": "Avaliação (0-10)",
+    "rating": "Nota",
     "price": "Preço (R$)",
     "notes": "Comentários",
     "notesPlaceholder": "Detalhes, anotações...",
@@ -420,10 +416,8 @@
     "wouldReturn": "Voltaria",
     "edit": "Editar",
     "delete": "Excluir",
-    "deleteConfirmTitle": "Excluir visita",
-    "deleteConfirmMessage": "Tem certeza que deseja excluir esta visita? Esta ação não pode ser desfeita.",
     "overall": "Geral",
-    "environment": "Amb",
+    "environment": "Ambiente",
     "service": "Atendimento",
     "noPhoto": "Sem foto",
     "details": "Ver itens",
@@ -479,6 +473,18 @@
       "messageTooLong": "A mensagem ficou longa demais."
     }
   },
+  "rating": {
+    "bad": "Ruim",
+    "ok": "Ok",
+    "great": "Ótimo",
+    "clear": "Limpar nota"
+  },
+  "undo": {
+    "action": "Desfazer",
+    "visitDeleted": "Visita excluída",
+    "itemDeleted": "Item excluído",
+    "placeDeleted": "Lugar movido para a lixeira"
+  },
   "common": {
     "loading": "Carregando...",
     "error": "Algo deu errado. Tente de novo.",
@@ -497,7 +503,9 @@
     "moreActions": "Mais ações",
     "tryAgain": "Tentar de novo",
     "optional": "(opcional)",
-    "loadingPage": "Carregando"
+    "loadingPage": "Carregando",
+    "yes": "Sim",
+    "no": "Não"
   },
   "notifications": {
     "title": "Notificações",
@@ -518,7 +526,7 @@
     "deletedAt": "Excluído em {{date}}",
     "permanentDelete": "Excluir permanentemente",
     "permanentDeleting": "Excluindo...",
-    "permanentDeleteTitle": "Excluir para sempre?",
+    "permanentDeleteTitle": "Excluir {{name}} para sempre?",
     "permanentDeleteMessage": "O lugar e as visitas dele serão apagados. Isso não pode ser desfeito.",
     "empty": {
       "title": "A lixeira está vazia",
@@ -630,7 +638,7 @@
     "closedNow": "Fechado",
     "distanceMeters": "{{count}} m",
     "distanceKm": "{{value}} km",
-    "communityRating": "{{rating}}/10 ({{count}})",
+    "communityRating": "{{rating}} ({{count}})",
     "rateLimited": "Você atingiu o limite de descoberta por agora. Mostrando os últimos resultados.",
     "retry": "Tentar novamente",
     "goToDiary": "Abrir meu diário",
@@ -648,7 +656,7 @@
     },
     "location": {
       "explainerTitle": "Descubra lugares perto de você",
-      "explainerBody": "Usamos sua localização aproximada (arredondada para ~100 m) só para achar lugares próximos. Suas coordenadas nunca são salvas ou registradas.",
+      "explainerBody": "Usamos sua localização aproximada (arredondada para ~100 m) só para achar lugares próximos. Suas coordenadas nunca são salvas ou registradas.",
       "allowButton": "Usar minha localização aproximada",
       "manualButton": "Digitar um bairro",
       "deniedTitle": "Permissão de localização não concedida",
@@ -694,6 +702,11 @@
     "selected": "Selecionadas",
     "remove": "Remover {{label}}"
   },
+  "draft": {
+    "found": "Você tem um rascunho de {{date}}.",
+    "continue": "Continuar",
+    "discard": "Descartar"
+  },
   "unsavedChanges": {
     "title": "Sair sem salvar?",
     "description": "As mudanças que você fez neste formulário serão perdidas.",
@@ -705,5 +718,26 @@
     "description": "O endereço pode estar errado ou o conteúdo foi removido.",
     "toDiary": "Ir para meu diário",
     "toHome": "Ir para o início"
+  },
+  "form": {
+    "moreDetails": "Mais detalhes",
+    "required": "(obrigatório)"
+  },
+  "visitItem": {
+    "wouldOrderAgain": "Pediria de novo?",
+    "name": "Item {{n}}",
+    "price": "Preço do item {{n}}",
+    "remove": "Remover item {{n}}",
+    "removed": "Item removido",
+    "details": "Detalhes"
+  },
+  "quickEntry": {
+    "title": "Anotar",
+    "where": "Onde você está?",
+    "create": "Criar \"{{name}}\"",
+    "saved": "Visita salva",
+    "placeGone": "Esse lugar não está mais no diário. Escolha outro.",
+    "placeRequired": "Diga onde você está.",
+    "newPlace": "Novo lugar no diário"
   }
 }

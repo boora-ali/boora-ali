@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Bookmark, Check, Clock, MapPin, RefreshCw, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ratingLabel } from "../../utils/rating-level";
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import type {
   DiscoveredPlace,
@@ -184,7 +185,7 @@ export function BundleStrip({
                               aria-hidden="true"
                             />
                             {t("discovery.communityRating", {
-                              rating: place.community_rating.toFixed(1),
+                              rating: ratingLabel(t, place.community_rating) ?? "",
                               count: place.community_rater_count,
                             })}
                           </span>

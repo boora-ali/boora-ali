@@ -159,7 +159,7 @@ export default function TrashPage() {
         onOpenChange={(o) => {
           if (!o) setPermanentDeleteTarget(null);
         }}
-        title={t("trash.permanentDeleteTitle")}
+        title={t("trash.permanentDeleteTitle", { name: permanentDeleteTarget?.name ?? "" })}
         description={t("trash.permanentDeleteMessage")}
         confirmLabel={deleting ? t("trash.permanentDeleting") : t("trash.permanentDelete")}
         destructive

@@ -7,3 +7,6 @@ export const CHIP_INACTIVE = "border-border bg-surface text-text hover:bg-second
 export function chipClass(active: boolean) {
   return `${CHIP_BASE} ${active ? CHIP_ACTIVE : CHIP_INACTIVE}`;
 }
+
+/** Selected state for choice chips inside forms: outline, never coral fill (One Voice Rule). */
+export const CHIP_SELECTED_OUTLINE = "border-primary bg-primary/10 text-primary";

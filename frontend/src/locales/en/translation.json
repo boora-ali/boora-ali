@@ -61,7 +61,8 @@
     "title": "Filter places",
     "status": "Status",
     "min_rating": "Min rating",
-    "max_rating": "Max rating",
+    "rating_ok_plus": "Ok or better",
+    "rating_great_only": "Great only",
     "date_from": "Visited after",
     "date_to": "Visited before",
     "apply": "Apply",
@@ -206,9 +207,6 @@
   "placeDetail": {
     "edit": "Edit",
     "delete": "Delete",
-    "deleteConfirmTitle": "Delete place",
-    "deleteConfirmMessage": "Are you sure you want to delete this place?",
-    "deleteConfirmRestore": "You can restore it from the trash.",
     "instagram": "Instagram",
     "maps": "Open on map",
     "actions": "More actions",
@@ -226,7 +224,6 @@
       "add": "Add visit",
       "empty": "No visits yet."
     },
-    "deletedToast": "Place moved to trash",
     "about": "About",
     "actionsFor": "More actions for {{name}}",
     "openPhoto": "View larger photo"
@@ -277,7 +274,7 @@
         },
         "geoapify": {
           "label": "Geoapify",
-          "detail": "approximate location (rounded to ~100 m) is sent to find nearby food places during discovery and is not stored."
+          "detail": "approximate location (rounded to ~100 m) is sent to find nearby food places during discovery and is not stored."
         }
       },
       "retention": {
@@ -301,14 +298,9 @@
     "name": "Name",
     "namePlaceholder": "E.g. Morning Café",
     "category": "Category",
-    "showAllCategories": "Show more ({{count}})",
-    "showLessCategories": "Show less",
     "categoryPlaceholder": "Choose categories",
-    "address": "Address",
-    "addressPlaceholder": "Street, number, neighborhood...",
     "instagram": "Instagram URL",
     "instagramPlaceholder": "https://instagram.com/place",
-    "maps": "Google Maps link",
     "location": "Location",
     "locationHint": "Click to place the pin. Drag the map to adjust the area.",
     "clearLocation": "Remove location",
@@ -320,11 +312,6 @@
     "zoomIn": "Zoom map in",
     "zoomOut": "Zoom map out",
     "geocoding": "Looking up address...",
-    "extractCoords": "Extract location from full Maps URL",
-    "saveAndResolveMapsUrl": "Save and process short Maps URL",
-    "saveAndResolveMapsUrlHint": "Short Maps URLs are saved and processed immediately.",
-    "coordsNotFound": "Coordinates not found in this URL. Use the full Google Maps URL.",
-    "status": "Status",
     "notes": "Notes",
     "notesPlaceholder": "Tips, hours, notes...",
     "coverPhoto": "Cover photo",
@@ -335,16 +322,18 @@
     "nameRequired": "Enter the place name",
     "saveError": "We could not save the place. Your data is still in the form.",
     "coverPreviewAlt": "Cover preview",
-    "sections": {
-      "basic": "About the place",
-      "basicDescription": "Name, category and status.",
-      "location": "Location",
-      "locationDescription": "Address, Google Maps link, and map pin.",
-      "notes": "Notes",
-      "notesDescription": "What is worth remembering before going back.",
-      "photo": "Photo",
-      "photoDescription": "Cover image to recognize this place quickly."
-    }
+    "beenThere": "Have you been there?",
+    "wantToGo": "Want to go",
+    "beenAlready": "I've been",
+    "where": "Where is it?",
+    "wherePlaceholder": "Address or Google Maps link",
+    "findLocation": "Find location",
+    "locationFound": "Location found.",
+    "locationNotFound": "We could not find this address. You can adjust it on the map in More details.",
+    "mapsLinkOnSave": "This link will be read when you save.",
+    "addressTooLong": "Address too long (300 characters max).",
+    "markers": "Markers",
+    "adjustOnMap": "Adjust on map"
   },
   "newPlace": {
     "title": "New place"
@@ -352,17 +341,17 @@
   "editPlace": {
     "title": "Edit place",
     "coordsPendingTitle": "Coordinates processing",
-    "coordsPending": "Stay on this screen. When extraction finishes, you will be taken to the place automatically.",
+    "coordsPending": "We are finding the location from the link. You can leave this screen; the place updates on its own.",
     "coordsFailedTitle": "We could not read the coordinates",
     "coordsFailed": "The Maps URL could not be resolved right now. Adjust the URL and save again."
   },
   "visitForm": {
     "visitedAt": "Visited at",
-    "environmentRating": "Environment (0-10)",
-    "serviceRating": "Service (0-10)",
-    "overallRating": "Overall (0-10)",
-    "wouldReturn": "I would come back here",
-    "generalNotes": "General notes",
+    "environmentRating": "Environment",
+    "serviceRating": "Service",
+    "overallRating": "Overall rating",
+    "wouldReturn": "Would you return?",
+    "generalNotes": "Notes",
     "notesPlaceholder": "How was it? What stood out?",
     "photo": "Photo",
     "visitPhotoAlt": "Visit photo",
@@ -383,7 +372,14 @@
       "consumed": "What did you log?",
       "photo": "Visit photo"
     },
-    "removeItemDescription": "The item leaves this visit when you save."
+    "removeItemDescription": "The item leaves this visit when you save.",
+    "newTitleFor": "New visit to {{place}}",
+    "whatDidYouHave": "What did you have?",
+    "addAnother": "+ another item",
+    "when": "Today, {{time}} · change",
+    "whenDate": "{{date}} · change",
+    "detailRating": "Detail rating",
+    "photoNotSent": "Photo not sent"
   },
   "status": {
     "want_to_visit": "Want to visit",
@@ -404,7 +400,7 @@
     "name": "Item name",
     "namePlaceholder": "Dish, exercise, exhibit...",
     "type": "Type",
-    "rating": "Rating (0-10)",
+    "rating": "Rating",
     "price": "Price",
     "notes": "Comments",
     "notesPlaceholder": "Details, notes...",
@@ -420,10 +416,8 @@
     "wouldReturn": "Would return",
     "edit": "Edit",
     "delete": "Delete",
-    "deleteConfirmTitle": "Delete visit",
-    "deleteConfirmMessage": "Are you sure you want to delete this visit? This action cannot be undone.",
     "overall": "Overall",
-    "environment": "Env",
+    "environment": "Environment",
     "service": "Service",
     "noPhoto": "No photo",
     "details": "View items",
@@ -479,6 +473,18 @@
       "messageTooLong": "The message is too long."
     }
   },
+  "rating": {
+    "bad": "Bad",
+    "ok": "Ok",
+    "great": "Great",
+    "clear": "Clear rating"
+  },
+  "undo": {
+    "action": "Undo",
+    "visitDeleted": "Visit deleted",
+    "itemDeleted": "Item deleted",
+    "placeDeleted": "Place moved to trash"
+  },
   "common": {
     "loading": "Loading...",
     "error": "Something went wrong. Please try again.",
@@ -497,7 +503,9 @@
     "moreActions": "More actions",
     "tryAgain": "Try again",
     "optional": "(optional)",
-    "loadingPage": "Loading"
+    "loadingPage": "Loading",
+    "yes": "Yes",
+    "no": "No"
   },
   "notifications": {
     "title": "Notifications",
@@ -518,7 +526,7 @@
     "deletedAt": "Deleted on {{date}}",
     "permanentDelete": "Delete permanently",
     "permanentDeleting": "Deleting...",
-    "permanentDeleteTitle": "Delete forever?",
+    "permanentDeleteTitle": "Delete {{name}} forever?",
     "permanentDeleteMessage": "The place and its visits will be removed. This cannot be undone.",
     "empty": {
       "title": "The trash is empty",
@@ -630,7 +638,7 @@
     "closedNow": "Closed",
     "distanceMeters": "{{count}} m",
     "distanceKm": "{{value}} km",
-    "communityRating": "{{rating}}/10 ({{count}})",
+    "communityRating": "{{rating}} ({{count}})",
     "rateLimited": "You reached the discovery limit for now. Showing your last results.",
     "retry": "Try again",
     "goToDiary": "Open my diary",
@@ -648,7 +656,7 @@
     },
     "location": {
       "explainerTitle": "Find spots around you",
-      "explainerBody": "We use your approximate location (rounded to ~100 m) only to find nearby places. Your coordinates are never stored or logged.",
+      "explainerBody": "We use your approximate location (rounded to ~100 m) only to find nearby places. Your coordinates are never stored or logged.",
       "allowButton": "Use my approximate location",
       "manualButton": "Type a neighborhood instead",
       "deniedTitle": "Location permission not granted",
@@ -694,6 +702,11 @@
     "selected": "Selected",
     "remove": "Remove {{label}}"
   },
+  "draft": {
+    "found": "You have a draft from {{date}}.",
+    "continue": "Continue",
+    "discard": "Discard"
+  },
   "unsavedChanges": {
     "title": "Leave without saving?",
     "description": "The changes you made in this form will be lost.",
@@ -705,5 +718,26 @@
     "description": "The address may be wrong or the content was removed.",
     "toDiary": "Go to my diary",
     "toHome": "Go to the home page"
+  },
+  "form": {
+    "moreDetails": "More details",
+    "required": "(required)"
+  },
+  "visitItem": {
+    "wouldOrderAgain": "Would you order it again?",
+    "name": "Item {{n}}",
+    "price": "Price of item {{n}}",
+    "remove": "Remove item {{n}}",
+    "removed": "Item removed",
+    "details": "Details"
+  },
+  "quickEntry": {
+    "title": "Jot it down",
+    "where": "Where are you?",
+    "create": "Create \"{{name}}\"",
+    "saved": "Visit saved",
+    "placeGone": "That place is no longer in your diary. Pick another one.",
+    "placeRequired": "Tell us where you are.",
+    "newPlace": "New place in your diary"
   }
 }

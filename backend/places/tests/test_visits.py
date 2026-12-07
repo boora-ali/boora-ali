@@ -105,3 +105,19 @@ def test_negative_rating(auth_client, user):
         f"/api/places/{p.public_id}/visits/", bad, format="json"
     )
     assert response.status_code == 400
+
+
+def test_create_visit_without_would_return_is_null(auth_client, user):
+    p = baker.make("places.Place", user=user)
+    payload = {k: v for k, v in PAYLOAD.items() if k != "would_return"}
+    r = auth_client.post(f"/api/places/{p.public_id}/visits/", payload, format="json")
+    assert r.status_code == 201
+    assert r.data["would_return"] is None
+
+
+def test_visit_would_return_accepts_explicit_null(auth_client, user):
+    p = baker.make("places.Place", user=user)
+    payload = {**PAYLOAD, "would_return": None}
+    r = auth_client.post(f"/api/places/{p.public_id}/visits/", payload, format="json")
+    assert r.status_code == 201
+    assert r.data["would_return"] is None
